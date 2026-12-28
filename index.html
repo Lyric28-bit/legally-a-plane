@@ -128,7 +128,7 @@
 import * as THREE from 'three';
 
 // ============================================================ SETTINGS
-const VERSION = '1.10.1';
+const VERSION = '1.10.2';
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const SAVE_KEY = DEBUG ? 'legally-a-plane-debug' : 'legally-a-plane-v1';
 const STAGE = 700, FINISH = 7000, YARD = 37, DT = 1 / 60;
@@ -137,7 +137,7 @@ const PILE = { x: -24, z: 27 };
 const BUTTON = { x: -25.5, z: 11 };
 
 const JOB = {
-  P: { name: 'Pedals', keys: 'Q, E, Q, E, nice and even. X to sprint' },
+  P: { name: 'Pedals', keys: 'Q, E, Q, E, nice and even. Click to sprint when the arc is full' },
   W: { name: 'Wings', keys: 'Space. Hold G to patch' },
   T: { name: 'Tail', keys: 'W A S D. Tap A or D twice to roll' },
   C: { name: 'Cargo', keys: 'Click to throw, right click to hook' },
@@ -151,7 +151,7 @@ const SPLIT = {
   4: [['P'], ['W'], ['T'], ['C']],
   5: [['P'], ['W'], ['T'], ['C'], ['K']]
 };
-const KEY_JOB = { KeyQ: 'P', KeyE: 'P', KeyX: 'P', KeyG: 'W', Space: 'W', KeyW: 'T', KeyS: 'T', KeyA: 'T', KeyD: 'T', KeyR: 'C', KeyH: 'C', KeyF: 'C', KeyV: 'C', Digit1: 'C', Digit2: 'C', Digit3: 'C' };
+const KEY_JOB = { KeyQ: 'P', KeyE: 'P', KeyG: 'W', Space: 'W', KeyW: 'T', KeyS: 'T', KeyA: 'T', KeyD: 'T', KeyR: 'C', KeyH: 'C', KeyF: 'C', KeyV: 'C', Digit1: 'C', Digit2: 'C', Digit3: 'C' };
 const SLOTS = ['L1', 'L2', 'R1', 'R2', 'nose', 'roof', 'belly', 'tail', 'L3', 'R3', 'mast', 'tow'];
 const SLOT_AT = { L1: [.35, .42, -1.95], L2: [.35, .42, -3.75], R1: [.35, .42, 1.95], R2: [.35, .42, 3.75],
   nose: [3.72, .05, 0], roof: [-.2, 2.35, 0], belly: [0, -.72, 0], tail: [-4.15, .35, 0],
@@ -722,6 +722,7 @@ function handleInput(playerId, m) {
     case 'build': buildAction(p, m); break;
     case 'key': flightKey(p, m); break;
     case 'hook': if (H.phase === 'flight' && p.jobs.includes('C') && Array.isArray(m.d)) { const d = m.d.map(v => num(v)), l = Math.hypot(d[0], d[1], d[2]); if (l > .01) H.F.hook = { by: p.id, d: d.slice(0, 3).map(v => v / l) }; } break;
+    case 'sprint': if (H.phase === 'flight' && p.jobs.includes('P')) H.F.sprint = true; break;
     case 'toss':
       if (H.phase === 'flight' && p.jobs.includes('K')) { const F = H.F; if (!(F.panT > F.s.t) && F.s.wo <= 0 && !F.s.wh) { F.panT = F.s.t + .6; F.pan = F.s.t + .3; event('swing', { p: p.id }); whack(F, F.s, p); } break; }
       if (H.phase === 'flight' && p.jobs.includes('C') && Array.isArray(m.d)) {
@@ -921,12 +922,11 @@ function flightKey(p, m) {
   p.keys[m.k] = true;
   if (H.phase !== 'flight') return;
   if (job === 'K') { if (F.s.wo > 0 && m.k !== 'Space' && m.k !== F.climb) { F.climb = m.k; F.s.wo -= .3; } return; }      // hand over hand back up the rope
-  if (job === 'P' && m.k !== 'KeyX') {
+  if (job === 'P') {
     F.pedal.push(m.k === 'KeyQ' ? -1 : 1); stat(p.id).taps++;
     if (F.s.lastPedal === (m.k === 'KeyQ' ? -1 : 1)) { stat(p.id).slips++; event('slip', { p: p.id }); }
   }
   if (m.k === 'Space') F.flap = p.id;
-  if (m.k === 'KeyX') F.sprint = true;
   if (m.k === 'KeyA' || m.k === 'KeyD') { if (F.tapK === m.k && F.s.t - F.tapT < .27) { F.roll = m.k === 'KeyA' ? -1 : 1; F.tapK = ''; } else { F.tapK = m.k; F.tapT = F.s.t; } }
   if (m.k === 'KeyR') F.rocket = true;
   if (m.k === 'KeyF') F.gadget = true; if (m.k.startsWith('Digit')) F.gadget = ['jet', 'bang', 'fridge'][m.k[5] - 1];
@@ -2051,7 +2051,7 @@ class Plane {
     this.stick = add(at(mesh('plunger', g => { g.bar(0, -.75, 0, 0, .12, 0, .03, WOOD); g.cyl(.05, .15, .14, 0xd8322a, 0, .18, 0); }), -.47, .95, 0));
     const tag = (w, h, x, y, z, ry, rx, col, lines) => { const s = sign(w, h, (g) => { g.fillStyle = col; g.fillRect(0, 0, w, h); lines.forEach(([t, ty, sz, c]) => put(g, t, w / 2, ty, sz, c || '#1b1a17', 'center', 700, w * .94)); }, 420); s.position.set(x, y, z); s.rotation.order = 'YXZ'; s.rotation.set(rx, ry, 0); this.root.add(s); return s; };
     this.tags = [
-      tag(.42, .26, 1.93, 1.0, 0, -Math.PI / 2, -.35, '#ffc91f', [['Q      E', .135, .15], ['X  sprint', .225, .08]]),
+      tag(.42, .26, 1.93, 1.0, 0, -Math.PI / 2, -.35, '#ffc91f', [['Q      E', .135, .15], ['Click  sprint', .225, .08]]),
       tag(.36, .24, .72, .42, 0, -Math.PI / 2, -.5, '#ffc91f', [['SPACE', .118, .13], ['hold G  patch', .205, .07]]),
       tag(.36, .3, -.33, .83, 0, -Math.PI / 2, -.4, '#ffc91f', [['W', .11, .12], ['A S D', .21, .12], ['A A or D D  roll', .28, .055]]),
       tag(.62, .3, -2.94, .42, 0, Math.PI / 2, -.75, '#f6f1e1', [['CLICK  throw', .075, .07], ['RIGHT  hook', .145, .07], ['V  wind', .215, .07], ['F R H  bang', .285, .07]])
@@ -2416,7 +2416,7 @@ const partsBoard = sign(20, 5, (g, w, h, best = 0) => {
 yard.add(at(partsBoard, -24, YARD + 3.05, 38.1, Math.PI), mesh('pbposts', g => { for (const x of [-33.4, -24, -14.6]) g.box(.18, 5.4, .18, WOOD, x, YARD + 2.7, 38.3); g.box(20.2, 5.2, .08, WOOD, -24, YARD + 3.05, 38.2); }));
 const jobBoard = sign(18.75, 5.5, (g, w, h) => {
   g.fillStyle = '#ffc91f'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1a17'; g.fillRect(0, 0, w, .72); put(g, 'Who does what in the air', .3, .52, .46, '#ffc91f'); put(g, 'Your job is on the green board', w - .3, .5, .3, '#fff', 'right', 600);
-  [['Pedals', '#d8322a', [['Q  E', 'one, then the other'], ['', 'Keep it even: blue arc fills'], ['X', 'sprint, when it is full'], ['', 'A big shove. Birds bounce off'], ['', 'and legs get a second wind']]],
+  [['Pedals', '#d8322a', [['Q  E', 'one, then the other'], ['', 'Keep it even: blue arc fills'], ['Click', 'sprint, when it is full'], ['', 'A big shove. Birds bounce off'], ['', 'and legs get a second wind']]],
    ['Wings', '#1b6ca8', [['Space', 'flap, up you go'], ['', 'Flapping cracks off ice'], ['Hold G', 'patch: one more hit'], ['', 'and loose parts stay on']]],
    ['Tail', '#2f7d45', [['W  S', 'nose down, nose up'], ['A  D', 'lean left, lean right'], ['A A', 'roll left. D D rolls right'], ['', 'Nothing hits you mid-roll'], ['', 'Red on the dial: stalling']]],
    ['Cargo', '#6a3fa0', [['Click', 'throw junk. Hits pay,'], ['', 'and people in chairs want some'], ['Right', 'click hooks things in'], ['Hold V', 'wind the battery up'], ['F', 'blower. 1 2 3, the rest'], ['R  H', 'rocket, goose horn']]],
@@ -3522,7 +3522,7 @@ addEventListener('keydown', e => {
   if (['launch', 'flight'].includes(C.phase) && KEY_JOB[e.code]) {
     const j = KEY_JOB[e.code]; send({ t: 'key', k: e.code, d: 1 });
     if (!myJobs().includes(j) || C.phase !== 'flight' || mine().spec) return;
-    if (j === 'P' && e.code !== 'KeyX' && !(C.lobby.players.length === 1 && !H.manual)) { SND.squeak(e.code === 'KeyQ' ? -1 : 1); plane.turn += .35; }
+    if (j === 'P' && !(C.lobby.players.length === 1 && !H.manual)) { SND.squeak(e.code === 'KeyQ' ? -1 : 1); plane.turn += .35; }
     if (e.code === 'Space' && V.stamina >= 25 && !V.broken && plane.flapT > .55) { SND.flap(); plane.flapT = 0; }
   }
 });
@@ -3530,6 +3530,7 @@ addEventListener('keyup', e => { me.keys[e.code] = false; if (e.code === 'KeyB')
 $('c').addEventListener('contextmenu', e => e.preventDefault());
 $('c').addEventListener('mousedown', e => {
   soundOn(); if (!C.lobby || C.menu) return; if (!playing()) { grabMouse(); return; } if (e.button === 2 && C.phase === 'flight' && myJobs().includes('C') && !me.keys.KeyV && performance.now() - (C.hookAt || 0) > 3000) { camera.getWorldDirection(_p); send({ t: 'hook', d: [_p.x, _p.y, _p.z] }); } if (e.button !== 0) return; if (WHEEL.on) { wheelShut(true); return; }
+  if (C.phase === 'flight' && myJobs().includes('P') && V.groove >= .95 && !V.broken) { send({ t: 'sprint' }); return; }      // legs first: with cargo as well, a full arc is what the click is for
   if (C.phase === 'flight' && myJobs().includes('C')) { camera.getWorldDirection(_p); send({ t: 'toss', d: [_p.x, _p.y, _p.z] }); if (V.junk > 0 && !me.keys.KeyV) SND.toss(); return; }
   if (C.phase === 'flight' && myJobs().includes('K')) { send({ t: 'toss' }); return; }
   if (CLOSET.on) { closetShut(); return; }
@@ -3779,7 +3780,7 @@ function hud(dt, v) {
   C.featT = (C.featT || 0) - dt; if (C.featT <= 0 && shown.feat) { shown.feat = ''; $('feat').replaceChildren(); C.featT = .3; } else if (C.featT <= 0 && C.feats?.length) { shown.feat = C.feats.shift(); featPop(shown.feat); C.featT = 5.8; }
   let big = '', small = '';
   if (C.paused) { big = 'Paused'; small = `${L.players[0]?.name || 'The owner'} is looking at another tab`; }
-  else if (ph === 'launch' && C.t < 3) { big = String(Math.ceil(3 - C.t)); const m = mine(); small = m?.spec ? 'You can watch this one' : L.players.length === 1 ? 'W A S D to steer, A or D twice to roll. Space to flap. Click to throw. G to patch. X to sprint.' + (C.scraps.some(s => s.at === 'slot' && SCRAP[s.kind].use) ? ' F for the gadget.' : '') : m.jobs.map(j => `${JOB[j].name}: ${JOB[j].keys}`).join('      '); }
+  else if (ph === 'launch' && C.t < 3) { big = String(Math.ceil(3 - C.t)); const m = mine(); small = m?.spec ? 'You can watch this one' : L.players.length === 1 ? 'W A S D to steer, A or D twice to roll. Space to flap. Click to throw, or to sprint when the pedal arc is full. G to patch.' + (C.scraps.some(s => s.at === 'slot' && SCRAP[s.kind].use) ? ' F for the gadget.' : '') : m.jobs.map(j => `${JOB[j].name}: ${JOB[j].keys}`).join('      '); }
   else if (ph === 'orbit' && C.t < 7) { big = 'You are now legally\na comet.'; }
   const key = big + '|' + small; if (shown.big !== key) { shown.big = key; const s = document.createElement('small'); s.textContent = small; $('big').replaceChildren(big, s); $('big').style.fontSize = ph === 'orbit' ? '11vh' : ''; $('big').style.whiteSpace = 'pre-line'; }
   if (C.report && ((ph === 'crash' && C.t > 1.5) || (ph === 'orbit' && C.t > 7)) && $('report').classList.contains('hide')) report(C.report);
@@ -3865,7 +3866,7 @@ function meters(v) {
   const word = (t, x, y, s = 17, a = 'center', c = '#fff') => { g.font = `700 ${s}px ${FONT}`; g.textAlign = a; g.lineWidth = 4; g.strokeStyle = '#1b1a17aa'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
   jobs.forEach((j, i) => {
     const x = i * 190 + 95;
-    if (j === 'P') { g.lineWidth = 15; for (const [a, b, c] of [[1, 1.4, '#d8322a'], [1.4, 1.7, '#ffc91f'], [1.7, 2, '#4cc46a']]) { g.strokeStyle = c; g.beginPath(); g.arc(x, 82, 56, a * Math.PI, b * Math.PI); g.stroke(); } const a = Math.PI * (1 + v.power); g.strokeStyle = '#1b1a17'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, 82); g.lineTo(x + 58 * Math.cos(a), 82 + 58 * Math.sin(a)); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); g.lineWidth = 7; g.strokeStyle = '#1b1a1788'; g.beginPath(); g.arc(x, 82, 41, Math.PI, 2 * Math.PI); g.stroke(); g.strokeStyle = v.groove >= .95 ? '#a6f08a' : '#7fc8ff'; g.beginPath(); g.arc(x, 82, 41, Math.PI, Math.PI * (1 + (v.sprint > 0 ? v.sprint / 3 : v.groove))); g.stroke(); word(v.sprint > 0 ? 'Sprinting' : v.puffed > 0 ? 'Puffed' : v.groove >= .95 ? 'X  sprint' : 'Legs', x, 105, 17, 'center', v.sprint > 0 || v.groove >= .95 ? '#a6f08a' : '#fff'); }
+    if (j === 'P') { g.lineWidth = 15; for (const [a, b, c] of [[1, 1.4, '#d8322a'], [1.4, 1.7, '#ffc91f'], [1.7, 2, '#4cc46a']]) { g.strokeStyle = c; g.beginPath(); g.arc(x, 82, 56, a * Math.PI, b * Math.PI); g.stroke(); } const a = Math.PI * (1 + v.power); g.strokeStyle = '#1b1a17'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, 82); g.lineTo(x + 58 * Math.cos(a), 82 + 58 * Math.sin(a)); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); g.lineWidth = 7; g.strokeStyle = '#1b1a1788'; g.beginPath(); g.arc(x, 82, 41, Math.PI, 2 * Math.PI); g.stroke(); g.strokeStyle = v.groove >= .95 ? '#a6f08a' : '#7fc8ff'; g.beginPath(); g.arc(x, 82, 41, Math.PI, Math.PI * (1 + (v.sprint > 0 ? v.sprint / 3 : v.groove))); g.stroke(); word(v.sprint > 0 ? 'Sprinting' : v.puffed > 0 ? 'Puffed' : v.groove >= .95 ? 'Click  sprint' : 'Legs', x, 105, 17, 'center', v.sprint > 0 || v.groove >= .95 ? '#a6f08a' : '#fff'); }
     if (j === 'W') { for (let k = 0; k < 4; k++) { const f = clamp(v.stamina / 25 - k, 0, 1), X = x - 78 + k * 40; g.fillStyle = '#1b1a1799'; g.fillRect(X, 40, 36, 42); g.fillStyle = f >= 1 ? '#ffc91f' : '#c9a052'; g.fillRect(X, 82 - 42 * f, 36, 42 * f); } if (v.patch > 0) { g.fillStyle = '#1b1a17'; g.fillRect(x - 78, 20, 156, 12); g.fillStyle = '#a6f08a'; g.fillRect(x - 76, 22, 152 * v.patch, 8); } else if (v.patches > 0) word(`G  patch (${v.patches} left)`, x - 78, 32, 15, 'left', v.hp <= 2 ? '#a6f08a' : '#fff'); word('Flaps', x, 105); }
     if (j === 'T') { g.save(); g.translate(x, 48); g.beginPath(); g.arc(0, 0, 42, 0, 7); g.fillStyle = '#1b1a17'; g.fill(); g.beginPath(); g.arc(0, 0, 38, 0, 7); g.clip(); g.rotate(-v.bank); const p = v.pitch * 90, red = p - (Math.atan2(v.vy, v.vx) + stallAt(C.lobby.lv)) * 90; g.fillStyle = '#5bbcf0'; g.fillRect(-60, -60, 120, 120); g.fillStyle = '#a9713f'; g.fillRect(-60, p, 120, 160); g.fillStyle = '#fff'; g.fillRect(-60, p - 1, 120, 2); g.fillStyle = '#d8322a'; g.fillRect(-60, red - 160, 120, 160); g.restore(); g.fillStyle = '#ffc91f'; g.fillRect(x - 24, 46, 15, 4); g.fillRect(x + 9, 46, 15, 4); g.fillRect(x - 2, 46, 4, 4); const st = stallOf(v); if (v.rollWait <= 0) word('A A', x - 66, 54, 15, 'center', '#a6f08a'), word('D D', x + 66, 54, 15, 'center', '#a6f08a'); word(st > 1 ? 'Stalling' : 'Level-ish', x, 107, 17, 'center', st > 1 ? '#ff7d5e' : '#fff'); }
     if (j === 'K') { const X = z => x + z / WING * 74, best = clamp(-v.wl / .1, -WING, WING); g.fillStyle = '#1b1a1799'; g.fillRect(x - 80, 56, 160, 14); g.fillStyle = '#4cc46a'; g.fillRect(X(best) - 13, 56, 26, 14); g.fillStyle = '#1b1a17'; g.fillRect(x - 5, 48, 10, 30); if (C.loose) { g.fillStyle = performance.now() % 400 < 260 ? '#ff4a35' : '#ffffff'; g.fillRect(X(C.loose.z) - 6, 44, 12, 24); g.fillRect(X(C.loose.z) - 6, 72, 12, 10); } g.fillStyle = v.wo > 0 ? '#ff7d5e' : '#ffc91f'; g.beginPath(); g.arc(X(v.wz), 63, 13, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = '#1b1a17'; g.stroke(); word(v.wo > 0 ? 'A  D  climb' : v.wh ? 'Hanging on' : 'Green keeps it level', x, 105, 17, 'center', v.wo > 0 ? '#ff7d5e' : v.wh ? '#a6f08a' : '#fff'); word('Space  hang on', x, 36, 15, 'center', '#a6f08a'); }
