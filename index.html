@@ -128,7 +128,7 @@
 import * as THREE from 'three';
 
 // ============================================================ SETTINGS
-const VERSION = '1.9';
+const VERSION = '1.9.1';
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const SAVE_KEY = DEBUG ? 'legally-a-plane-debug' : 'legally-a-plane-v1';
 const STAGE = 700, FINISH = 7000, YARD = 37, DT = 1 / 60;
@@ -2489,9 +2489,9 @@ function dressYard(lv) {           // ramp and dumpster grow with their levels
     const y = rampY(-L, lv) + .1; c.cyl(.95, .8, 2.2, 0x8b979f, -L - 2.6, y, 0, 0, 0, Math.PI / 2, 16); c.cyl(1.02, 1.02, .3, 0xd8322a, -L - 1.6, y, 0, 0, 0, Math.PI / 2, 16); for (let i = 0; i < 5; i++) c.box(.06, 1.5, .2, INK, -L - 1.42, y, 0, i * .628); for (const z of [.7, -.7]) c.box(.2, y - YARD, .2, STEEL, -L - 2.6, (y + YARD) / 2, z); q.cyl(.62, .5, .1, 0x7fe3ff, -L - 3.74, y, 0, 0, 0, Math.PI / 2, 16);
     const cm = new THREE.Mesh(c.done(), MAT); cm.castShadow = cm.receiveShadow = true; ramp.add(cm, new THREE.Mesh(q.done(), GLOW));
   }
-  const d = new Geo(), s = 1 + lv.dumpster * .3; d.box(2.4 * s, 1.5 * s, 3 * s, 0x2f8d54, 0, .85 * s, 0); d.box(2.5 * s, .14 * s, 3.1 * s, 0x246f42, 0, 1.6 * s, 0); for (const z of [-1, 0, 1]) d.box(2.5 * s, 1.4 * s, .12 * s, 0x246f42, 0, .85 * s, z * s);
+  const d = new Geo(), s = 1 + lv.dumpster * .25; d.box(2.4 * s, 1.5 * s, 3 * s, 0x2f8d54, 0, .85 * s, 0); d.box(2.5 * s, .14 * s, 3.1 * s, 0x246f42, 0, 1.6 * s, 0); for (const z of [-1, 0, 1]) d.box(2.5 * s, 1.4 * s, .12 * s, 0x246f42, 0, .85 * s, z * s);
   for (const z of [-1.1, 1.1]) for (const x of [-.8, .8]) d.cyl(.18, .18, .16, INK, x * s, .1, z * s, Math.PI / 2); const q = seeded(9 + lv.dumpster); for (let i = 0; i < 9 + lv.dumpster * 6; i++) d.box(q(.4, 1) * s, q(.2, .7) * s, q(.3, .8) * s, [0xd8322a, 0x37a7ff, 0xf4f1e0, 0xffb400, INK, WOOD][i % 6], q(-.8, .8) * s, 1.7 * s + q(.4) * s, q(-1.1, 1.1) * s, q(3), q(3));
-  const dm = new THREE.Mesh(d.done(), MAT); dm.castShadow = dm.receiveShadow = true; dm.position.set(-37.4, YARD, 21.4 - lv.dumpster * 1.1); skip.add(dm); skip.box = { x: -37.4, z: dm.position.z, w: 1.25 * s, d: 1.55 * s };
+  const dm = new THREE.Mesh(d.done(), MAT); dm.castShadow = dm.receiveShadow = true; dm.rotation.y = Math.PI / 2; dm.position.set(-43.6, YARD, 20.4 + 1.27 * s); skip.add(dm); skip.box = { x: -43.6, z: dm.position.z, w: 1.55 * s, d: 1.25 * s };      // round the side of the shed, clear of the price list and the truck
 }
 const truck = group(mesh('truck', g => { g.box(2.2, 2.2, 2.6, 0xff8a1f, -4.2, 1.6, 0); g.box(.1, .9, 2.2, 0x9fdcf5, -5.3, 2.1, 0); g.box(7.4, .3, 2.2, INK, -1.2, .65, 0); for (const x of [-4.2, 0, 1.5]) for (const z of [1.15, -1.15]) g.cyl(.55, .55, .4, INK, x, .55, z, Math.PI / 2, 0, 0, 12); for (const z of [.8, -.8]) g.box(.1, .3, .4, 0xffe48a, -5.32, 1, z); }));
 const bed = at(mesh('bed', g => { g.box(5, .2, 2.7, 0x37a7ff, -2.5, .1, 0); for (const z of [1.3, -1.3]) g.box(5, 1.3, .12, 0x37a7ff, -2.5, .75, z); g.box(.12, 1.3, 2.7, 0x37a7ff, -4.95, .75, 0); }), 2.4, .85, 0); truck.add(bed); truck.visible = false; scene.add(truck);
