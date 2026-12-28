@@ -50,8 +50,13 @@
   #clock { left:0; right:0; top:18px; text-align:center; font-size:64px; font-stretch:75%; line-height:1; font-variant-numeric:tabular-nums; }
   #clock.low { color:#ff7d5e; }
   #ready { left:0; right:0; top:84px; text-align:center; font-size:19px; }
-  #feat { right:28px; top:64px; text-align:right; font-size:19px; font-weight:600; line-height:1.3; }
-  #feat b { display:block; font-size:36px; font-stretch:75%; line-height:1.05; color:#ffc91f; }
+  #feat { left:0; right:0; bottom:132px; display:flex; justify-content:center; text-shadow:none; }
+  #feat .pill { display:flex; align-items:center; height:76px; width:76px; border-radius:38px; overflow:hidden; background:linear-gradient(#5b5f63,#34373a 48%,#232527 52%,#2f3235); box-shadow:0 3px 14px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.16); animation:pill 5.8s both; }
+  #feat canvas { flex:none; width:76px; height:76px; animation:orb 5.8s both; }
+  #feat .words { flex:none; padding:0 34px 0 10px; text-align:left; white-space:nowrap; font-size:21px; font-weight:600; line-height:1.28; color:#f3f4f2; animation:words 5.8s both; }
+  @keyframes pill { 0% { transform:scale(0); width:76px } 4% { transform:scale(1.18) } 7%,100% { transform:scale(1) } 12% { width:76px } 19%,86% { width:var(--w) } 93% { width:76px; transform:scale(1) } 96% { transform:scale(1.12); width:76px } 100% { transform:scale(0); width:76px } }
+  @keyframes orb { 0%,6% { transform:rotate(-180deg) } 13%,92% { transform:none } 100% { transform:rotate(120deg) } }
+  @keyframes words { 0%,17% { opacity:0 } 23%,83% { opacity:1 } 87%,100% { opacity:0 } }
   #guess { left:28px; top:20px; font-size:20px; font-weight:600; line-height:1.3; }
   #guess b { display:block; font-size:54px; font-stretch:75%; line-height:1; }
   #guess i { font-style:normal; font-size:34px; font-stretch:75%; color:#a6f08a; margin-left:12px; }
@@ -116,7 +121,7 @@
 import * as THREE from 'three';
 
 // ============================================================ SETTINGS
-const VERSION = '1.4';
+const VERSION = '1.6';
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const SAVE_KEY = DEBUG ? 'legally-a-plane-debug' : 'legally-a-plane-v1';
 const STAGE = 700, FINISH = 7000, YARD = 37, DT = 1 / 60;
@@ -157,23 +162,23 @@ const COLOURS = [0xff5a4d, 0x37a7ff, 0xffb400, 0x4cc46a];
 
 const all = (n, t) => Array(n).fill(t);
 const UPGRADES = {      // does = what the next level gives you; from = best distance that puts it on the wall
-  ramp:      { name: 'Bigger Ramp',      does: ['+12% launch speed', '+12% launch speed', '+12%, and booster pads', '+12% launch speed', '+12% launch speed', '+12%, frankly unsafe', '+12%, no comment'], price: [50, 90, 150, 260, 430, 720, 1200] },
-  wings:     { name: 'Better Wing Nuts', does: all(7, '+9% wing, harder to stall'), price: [60, 110, 190, 320, 540, 900, 1500] },
-  pedals:    { name: 'Leg Day',          does: all(7, '+22% push, bigger flaps'), price: [60, 110, 190, 320, 540, 900, 1500] },
-  frame:     { name: 'Reinforced Tub',   does: ['+1 hit, less drag', '+1 hit, less drag', '+1 hit, tub bounces once', '+1 hit, less drag', '+1 hit, tub bounces twice', '+1 hit, less drag', '+1 hit, bounces 3 times'], price: [50, 90, 160, 270, 460, 780, 1300] },
-  dumpster:  { name: 'Better Dumpster',  does: ['+2 parts, more good ones', '+2 parts, more good ones', '+2 parts, one always rare', '+2 parts, more good ones'], price: [80, 170, 380, 800] },
-  rocket:    { name: 'Unsafe Rocket',    does: ['1.7 s. R lights it, R stops it', '3.2 s of rocket', '5.2 s of rocket'], price: [250, 700, 1700] },
-  horn:      { name: 'Goose Horn',       does: ['H frightens birds', 'H blows up anything soft', 'Ready again in 4 seconds'], price: [120, 320, 700] },
-  magnet:    { name: 'Cash Magnet',      does: ['Grabs money from further off', 'Even further', 'It comes to you'], price: [60, 160, 420], from: 300 },
-  cannon:    { name: 'Junk Cannon',      does: ['Junk flies faster and hits wider', 'Three bits at once', 'Junk chases things'], price: [120, 380, 900], from: 700 },
-  battery:   { name: 'Extension Lead',   does: all(4, 'Fans and blowers last +14 s'), price: [90, 200, 450, 950], from: 1000 },
-  rack:      { name: 'More Tape',       does: ['Tape for 3 more parts, longer wings', '3 more parts, and a mast', '3 more parts, and a trailer'], price: [280, 520, 900], from: 1400 },
-  insurance: { name: 'Insurance',        does: all(3, 'Crashes pay +25%'), price: [200, 480, 1100], from: 2100 },
-  spare:     { name: 'Spare Bathtub',    does: ['Last hit? No it was not', 'Not that one either'], price: [650, 1700], from: 2800 },
-  heater:    { name: 'Heated Wings',     does: ['Ice builds up slower', 'Hardly any ice', 'No ice at all'], price: [220, 500, 1000], from: 3500 },
-  rod:       { name: 'Lightning Rod',    does: ['Lightning shoves you forward', 'Lightning also adds a hit'], price: [400, 1100], from: 4200 },
-  toaster:   { name: 'Ion Toaster',      does: all(4, 'Constant push, even in space'), price: [450, 900, 1600, 2600], from: 4900 },
-  shield:    { name: 'Factor 5000',      does: all(3, 'The sun cooks you slower'), price: [500, 1100, 2200], from: 5600 }
+  ramp:      { name: 'Bigger Ramp',      does: ['+10% launch speed', '+10% launch speed', '+10%, and booster pads', '+10% launch speed', '+10% launch speed', '+10%, frankly unsafe', '+10%, no comment'], price: [50, 80, 110, 160, 220, 320, 450] },
+  wings:     { name: 'Better Wing Nuts', does: all(7, '+8% wing, harder to stall'), price: [60, 90, 140, 200, 280, 400, 570] },
+  pedals:    { name: 'Leg Day',          does: all(7, '+17% push, bigger flaps'), price: [60, 90, 140, 200, 280, 400, 570] },
+  frame:     { name: 'Reinforced Tub',   does: ['+1 hit, less drag', '+1 hit, less drag', '+1 hit, tub bounces once', '+1 hit, less drag', '+1 hit, tub bounces twice', '+1 hit, less drag', '+1 hit, bounces 3 times'], price: [50, 80, 120, 170, 240, 350, 490] },
+  dumpster:  { name: 'Better Dumpster',  does: ['+2 parts, more good ones', '+2 parts, more good ones', '+2 parts, one always rare', '+2 parts, more good ones'], price: [80, 140, 270, 490] },
+  rocket:    { name: 'Unsafe Rocket',    does: ['1.3 s. R lights it, R stops it', '2.5 s of rocket', '4.1 s of rocket'], price: [250, 600, 1230] },
+  horn:      { name: 'Goose Horn',       does: ['H frightens birds', 'H blows up anything soft', 'Ready again in 4 seconds'], price: [120, 270, 510] },
+  magnet:    { name: 'Cash Magnet',      does: ['Grabs money from further off', 'Even further', 'It comes to you'], price: [60, 140, 300], from: 300 },
+  cannon:    { name: 'Junk Cannon',      does: ['Junk flies faster and hits wider', 'Three bits at once', 'Junk chases things'], price: [120, 320, 650], from: 700 },
+  battery:   { name: 'Extension Lead',   does: all(4, 'Fans and blowers last +14 s'), price: [90, 170, 330, 580], from: 1000 },
+  rack:      { name: 'More Tape',       does: ['Tape for 3 more parts, longer wings', '3 more parts, and a mast', '3 more parts, and a trailer'], price: [280, 440, 650], from: 1400 },
+  insurance: { name: 'Insurance',        does: all(3, 'Crashes pay +15%'), price: [200, 410, 790], from: 2100 },
+  spare:     { name: 'Spare Bathtub',    does: ['Last hit? No it was not', 'Not that one either'], price: [650, 1440], from: 2800 },
+  heater:    { name: 'Heated Wings',     does: ['Ice builds up slower', 'Hardly any ice', 'No ice at all'], price: [220, 420, 720], from: 3500 },
+  rod:       { name: 'Lightning Rod',    does: ['Lightning shoves you forward', 'Lightning also adds a hit'], price: [400, 940], from: 4200 },
+  toaster:   { name: 'Ion Toaster',      does: all(4, 'Constant push, even in space'), price: [450, 760, 1160, 1600], from: 4900 },
+  shield:    { name: 'Factor 5000',      does: all(3, 'The sun cooks you slower'), price: [500, 940, 1590], from: 5600 }
 };
 const freshLevels = () => Object.fromEntries(Object.keys(UPGRADES).map(u => [u, 0]));
 
@@ -218,6 +223,7 @@ const FEATS = {         // name, how
   gold:    ['Cleaned out', 'Find every dollar in the mine'],
   door:    ['Nobody was told', 'Find who lives behind the mine']
 };
+const POINTS = { first: 5, brick: 5, bare: 10, nohull: 15, proper: 60, nowings: 20, far1: 10, far2: 20, far4: 30, far5: 35, far7: 50, far8: 60, won: 125, dbl: 10, tpl: 20, roll: 10, sprint: 15, patch: 15, ace: 30, skip: 25, plough: 20, ghost: 20, wave: 25, shark: 20, piano: 25, zap: 30, hole: 40, spare: 30, rich: 45, pizza: 20, cliff: 5, bonk: 5, full: 25, mud: 25, tower: 30, flush: 20, gnome: 20, gold: 10, door: 15 };      // adds up to 1000, as is tradition
 const LORE = {          // name, joke, what it actually does
   ironingBoard: ['Ironing board', 'Finally, something flat.', 'A good solid wing'],
   door:         ['Door', 'It opens in turns.', 'Huge wing, and every flap lifts more'],
@@ -418,9 +424,10 @@ const AIR = [
 ];
 const airAt = x => AIR[Math.max(0, Math.min(9, Math.floor(x / STAGE)))];
 
-const TUNE = { legs: 132, sprint: 1.8, tire: 34, tireLv: 11, floor: .15, wind: 3 };
-const launchSpeed = lv => 20 + 2.4 * lv.ramp;
-const FUEL = [0, 1.7, 3.2, 5.2];                                    // rocket seconds; R lights it and puts it out
+const TUNE = { legs: 118, sprint: 300,      // newtons
+   tire: 34, tireLv: 10, floor: .15, wind: 3 };
+const launchSpeed = lv => 20 + 1.9 * lv.ramp;
+const FUEL = [0, 1.3, 2.5, 4.1];                                    // rocket seconds; R lights it and puts it out
 const stallAt = lv => (17 + 1 * lv.wings) * Math.PI / 180;      // nose this far above the way you're going and the wing lets go
 
 // parts = [{ kind, slot, tape }], tape = 0..1; lv = { ramp, wings, pedals, frame, rocket, dumpster }
@@ -431,7 +438,7 @@ function newRun(lv, parts, rand = Math.random) {
   const s = { t: 0, x: 0, y: 40, z: 0, vx: v * Math.cos(a), vy: v * Math.sin(a), vz: 0,
     pitch: a, bank: 0, bankPull: 0, power: 0.6, lastPedal: 0, stamina: 100, flapWait: 0,
     junk: 12, throwWait: 0, fuel: FUEL[lv.rocket], burning: false,
-    boost: 0, blowerWait: 0, jet: 4, charge: 14 + 14 * (lv.battery || 0), ice: 0, heat: 0, flat: false, burnt: false, groove: 0, tapT: -9, tapGap: 0, sprint: 0, rolling: 0, rollWait: 0, patches: lv.frame >= 4 ? 3 : 2, patch: 0, spare: lv.spare || 0, skids: lv.frame >= 7 ? 3 : lv.frame >= 5 ? 2 : lv.frame >= 3 ? 1 : 0, dropped: null,
+    boost: 0, blowerWait: 0, jet: 4, charge: 14 + 14 * (lv.battery || 0), ice: 0, heat: 0, flat: false, burnt: false, groove: 0, tapT: -9, tapGap: 0, sprint: 0, rest: 0, puffed: 0, rolling: 0, rollWait: 0, patches: lv.frame >= 4 ? 3 : 2, patch: 0, spare: lv.spare || 0, skids: lv.frame >= 7 ? 3 : lv.frame >= 5 ? 2 : lv.frame >= 3 ? 1 : 0, dropped: null,
     hp: 1 + lv.frame + list.reduce((n, p) => n + Math.round(SCRAP[p.kind].hits * FUSE[p.lvl || 1]), 0),
     parts: list, broken: false, landed: false };
   weigh(s);
@@ -480,16 +487,16 @@ function step(s, inp, lv, dt) {     // always call with dt = 1/60
   for (const p of inp.pedal) {      // alternate Q and E; repeating a key slips
     s.power += p !== s.lastPedal ? 0.24 : -0.15;
     const gap = s.t - s.tapT, even = p !== s.lastPedal && gap > 0.12 && gap < 0.5 && Math.abs(gap - s.tapGap) < 0.075;
-    s.groove = clamp(s.groove + (even ? 0.085 : p === s.lastPedal ? -0.3 : -0.04), 0, 1); s.tapGap = gap; s.tapT = s.t;   // an even rhythm builds up a groove
+    s.groove = clamp(s.groove + (even ? (s.puffed > 0 ? 0 : 0.05) : p === s.lastPedal ? -0.3 : -0.04), 0, 1); s.tapGap = gap; s.tapT = s.t;   // an even rhythm builds up a groove
     s.lastPedal = p;
   }
   s.power = clamp(s.power * Math.exp(-1.2 * dt), 0, 1);
-  s.groove = Math.max(0, s.groove - 0.03 * dt); s.sprint -= dt; s.rollWait -= dt; s.rolling -= dt;
-  if (inp.sprint && s.groove >= 0.95 && !s.broken) { s.sprint = 3; s.groove = 0; }
+  s.groove = Math.max(0, s.groove - 0.03 * dt); s.sprint -= dt; s.puffed -= dt; s.rollWait -= dt; s.rolling -= dt;
+  if (inp.sprint && s.groove >= 0.95 && !s.broken) { s.sprint = 3; s.puffed = 13; s.groove = 0; s.rest = Math.min(s.t, s.rest + 5); }      // a second wind, then ten seconds to get your breath back
   if (inp.roll && s.rollWait <= 0 && !s.broken) { s.rolling = 0.65; s.rollWait = 6; s.vz += 15 * inp.roll; s.vy += 1.5; }     // nothing can touch you mid-roll
-  const legs = Math.max(TUNE.floor, 1 - s.t / (TUNE.tire + TUNE.tireLv * lv.pedals));   // crew gets tired
+  const legs = Math.max(TUNE.floor, 1 - (s.t - s.rest) / (TUNE.tire + TUNE.tireLv * lv.pedals));   // crew gets tired
   const air = airAt(s.x), mod = s.mod && s.t < s.mod.until ? s.mod : CALM, flat = (s.flat = s.t > s.charge) ? 0.15 : 1;       // fans run on batteries
-  let thrust = s.broken ? 0 : (TUNE.legs * (1 + .22 * lv.pedals) * s.power * legs * (1 + 0.3 * s.groove) * (s.sprint > 0 ? TUNE.sprint : 1) * b.prop + b.push * flat) * air.prop + 110 * (lv.toaster || 0);
+  let thrust = s.broken ? 0 : (TUNE.legs * (1 + .17 * lv.pedals) * s.power * legs * (1 + 0.3 * s.groove) * b.prop + b.push * flat) * air.prop + (s.sprint > 0 && !s.broken ? TUNE.sprint * (.7 + .3 * b.prop) * (1 + .05 * lv.pedals) * Math.max(.5, air.prop) : 0) + 45 * (lv.toaster || 0);
   s.ice = air.ice ? Math.min(1, s.ice + air.ice * (1 - (lv.heater || 0) / 3) * dt) : Math.max(0, s.ice - 0.2 * dt);
   s.heat = air.heat ? s.heat + air.heat * (mod.hot || 1) * (0.6 + s.y / 60) * (1 - 0.27 * (lv.shield || 0)) * dt : 0;
   if (b.warm) s.ice = 0;
@@ -516,7 +523,7 @@ function step(s, inp, lv, dt) {     // always call with dt = 1/60
   const m = 150 + 4 * s.junk + b.kg + 45 * s.ice, v = Math.hypot(s.vx, s.vy), g = Math.atan2(s.vy, s.vx);
   const aoa = s.pitch - g, stall = Math.abs(aoa) >= stallAt(lv);
   const cl = stall ? 0.75 : clamp(0.35 + 0.09 * aoa * 180 / Math.PI, -0.6, 1.7);
-  const area = (BASE_AREA + b.area) * (1 + .09 * lv.wings) * (1 - 0.35 * s.ice), q = 5 * v * v * air.thin;
+  const area = (BASE_AREA + b.area) * (1 + .075 * lv.wings) * (1 - 0.35 * s.ice), q = 5 * v * v * air.thin;
   const body = Math.max(0.02, 0.045 * (1 - 0.08 * lv.frame) + b.drag) + (stall ? 0.22 : 0);
   const L = cl * q * area * (s.broken ? 0.15 : 1), up = L * Math.cos(s.bank);
   const D = q * (body + area * (0.02 + 0.045 * cl * cl));
@@ -666,8 +673,8 @@ function handleInput(playerId, m) {
   if (H.paused) return;
   switch (m.t) {
     case 'walk':
-      p.x = num(m.x); p.y = num(m.y); p.z = num(m.z); p.yaw = num(m.yaw); p.pitch = num(m.pitch);
-      broadcast({ t: 'walk', p: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, p);
+      p.x = num(m.x); p.y = num(m.y); p.z = num(m.z); p.yaw = num(m.yaw); p.pitch = num(m.pitch); p.duck = clamp(num(m.d), 0, 1);
+      broadcast({ t: 'walk', p: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, d: p.duck }, p);
       break;
     case 'look': p.look = [num(m.yaw), num(m.pitch)]; break;
     case 'wear': p.wear = cleanWear(m.w && typeof m.w === 'object' ? m.w : {}); sendLobby(); break;
@@ -913,7 +920,7 @@ const SPAWN = {
   abduction: (F, s) => { s.junk = Math.max(0, s.junk - 3); },
   shower: (F, s) => { for (let i = 0; i < 10; i++) addFoe(F, s, 'meteor', 90 + i * 17, rnd(-4, 6), rnd(-16, 16)); },
   flares: (F, s) => { for (let i = 0; i < 6; i++) addFoe(F, s, 'flare', 90 + i * 27, rnd(-3, 3), (i % 2 ? 1 : -1) * rnd(2, 12)); },
-  cash: (F, s) => { for (let i = 0; i < 16; i++) { const e = foresee(s, s.x + 60 + i * 9), c = { id: F.id++, x: e.x, y: Math.max(1.5, e.y + 3 * Math.sin(i * .7)), z: e.z + 5 * Math.cos(i * .7), v: 6 + Math.floor(s.x / STAGE) }; F.cash.push(c); event('cash', { c }); } }
+  cash: (F, s) => { for (let i = 0; i < 16; i++) { const e = foresee(s, s.x + 60 + i * 9), c = { id: F.id++, x: e.x, y: Math.max(1.5, e.y + 3 * Math.sin(i * .7)), z: e.z + 5 * Math.cos(i * .7), v: 3 + Math.floor(s.x / STAGE / 2) }; F.cash.push(c); event('cash', { c }); } }
 };
 function happen(F, s, h) {
   const d = HAPPEN[h]; F.lastHap = h;
@@ -955,7 +962,7 @@ function spawnThings(F, s) {
   if (s.x >= F.nextCash - 160) {
     const x = F.nextCash; F.nextCash += 60;
     const e = foresee(s, x), a = rnd(6.28), d = rnd(10);
-    const c = { id: F.id++, x, y: Math.max(1.5, e.y + d * Math.sin(a)), z: e.z + d * Math.cos(a), v: 5 + Math.floor(x / STAGE) };
+    const c = { id: F.id++, x, y: Math.max(1.5, e.y + d * Math.sin(a)), z: e.z + d * Math.cos(a), v: 3 + Math.floor(x / STAGE / 2) };
     if (x < FINISH) { F.cash.push(c); event('cash', { c }); }
   }
   if (s.x >= F.nextTramp - 160) {
@@ -993,7 +1000,7 @@ function flightTick(dt) {
   F.pitchT = inp.pitch && inp.pitch === F.pitchWas ? F.pitchT + dt : 0; F.pitchWas = inp.pitch;
   if (inp.pitch) inp.pitch *= Math.min(1, .35 + .65 * F.pitchT / .3);
   if (inp.pitch || inp.bank) for (const p of crew) if (p.jobs.includes('T')) stat(p.id).steer += dt;
-  if (crew.length === 1 && !H.manual) { s.power = .6 * Math.exp(1.2 * dt); inp.pedal = []; s.groove = Math.min(1, s.groove + dt / 14); }   // flying alone: legs on autopilot
+  if (crew.length === 1 && !H.manual) { s.power = .6 * Math.exp(1.2 * dt); inp.pedal = []; if (s.puffed <= 0) s.groove = Math.min(1, s.groove + dt / 10); }   // flying alone: legs on autopilot
   if (F.gadget && !s.broken) {
     const g = gadget(s);
     if (g) { event('gadget', { g }); F.saves.push(g); }
@@ -1049,6 +1056,7 @@ function flightTick(dt) {
       if (f.toss) { s.vy = Math.max(s.vy, 0) + 9; s.bank = clamp(s.bank + (Math.random() < .5 ? -.45 : .45), -.8, .8); s.pitch = Math.max(s.pitch, .15); event('whirl', { id: o.id }); continue; }
       if (f.bolt && H.lv.rod) { s.vx += 11; s.vy += 3; if (H.lv.rod >= 2) s.hp++; F.saves.push('rod'); feat('zap'); event('zap', { id: o.id }); continue; }
       if (f.bird && s.parts.some(p => p.kind === 'discoBall')) { F.saves.push('discoBall'); event('boom', { id: o.id }); continue; }
+      if (f.bird && s.sprint > 0) { event('boom', { id: o.id }); event('barge'); continue; }      // nothing with feathers stops a sprint
       F.safeT = 1;
       const ram = s.parts.find(p => p.slot === 'nose' && RAM[p.kind]);
       if (ram) {
@@ -1065,7 +1073,7 @@ function flightTick(dt) {
       if (sh.dead || Math.hypot(sh.x + sh.v[0] * k - q.x, sh.y + sh.v[1] * k - 2 * k * k - q.y, sh.z + sh.v[2] * k - q.z) > f.r + (H.lv.cannon ? 2.4 : .8)) continue;
       sh.dead = true;
       if (f.solid) event('clang', { id: o.id, sh: sh.id });
-      else { o.done = true; stat(sh.by).shot++; tally(F, 'shot', 10, 'ace'); const v = o.ghost ? 0 : 6 + 3 * zoneAt(s.x); F.money += v; event('boom', { id: o.id, sh: sh.id, p: sh.by, v }); }
+      else { o.done = true; stat(sh.by).shot++; tally(F, 'shot', 10, 'ace'); const v = o.ghost ? 0 : 3 + 2 * zoneAt(s.x); F.money += v; event('boom', { id: o.id, sh: sh.id, p: sh.by, v }); }
       break;
     }
   }
@@ -1089,11 +1097,11 @@ function snapMsg() {
   const F = H.F, s = F.s, r = v => Math.round(v * 1000) / 1000, h = {};
   for (const p of H.players) if (!p.spec) h[p.id] = p.look.map(r);
   return { t: 'snap', n: F.n++, st: s.t, h, d: [s.x, s.y, s.z, s.vx, s.vy, s.vz, s.pitch, s.bank, s.power, s.stamina, s.fuel, s.junk, s.hp,
-    s.burning ? 1 : 0, s.broken ? 1 : 0, Math.max(0, F.hornT), Math.max(0, GADGET.indexOf(s.broken ? null : ready(s))), s.boost > 0 ? 1 : 0, s.ice, s.heat, s.flat ? 1 : 0, s.groove, Math.max(0, s.sprint), Math.max(0, s.rollWait), s.patches, s.patch].map(r) };
+    s.burning ? 1 : 0, s.broken ? 1 : 0, Math.max(0, F.hornT), Math.max(0, GADGET.indexOf(s.broken ? null : ready(s))), s.boost > 0 ? 1 : 0, s.ice, s.heat, s.flat ? 1 : 0, s.groove, Math.max(0, s.sprint), Math.max(0, s.rollWait), s.patches, s.patch, Math.max(0, s.puffed)].map(r) };
 }
 function endFlight(space) {
   const F = H.F, s = F.s, dist = Math.round(Math.max(0, s.x)), over = Math.max(0, dist - H.best);
-  const pay = Math.round((0.28 * dist + 0.15 * over) * (1 + 0.25 * (H.lv.insurance || 0))) + F.money, was = H.best, fresh = Object.keys(SCRAP).filter(k => unlocked(k, dist) && !unlocked(k, was)), shop = Object.keys(UPGRADES).filter(u => UPGRADES[u].from > was && UPGRADES[u].from <= dist);
+  const pay = Math.round((0.14 * (1 + dist / 3300) * dist + .07 * over) * (1 + 0.15 * (H.lv.insurance || 0))) + F.money, was = H.best, fresh = Object.keys(SCRAP).filter(k => unlocked(k, dist) && !unlocked(k, was)), shop = Object.keys(UPGRADES).filter(u => UPGRADES[u].from > was && UPGRADES[u].from <= dist);
   const heavy = s.parts.filter(p => SCRAP[p.kind].heavy).length;
   const cause = space ? 'None. It worked.' : s.broken && F.last ? F.last
     : heavy >= 2 ? 'Brought too many heavy things' : F.last && s.t < 90 && Math.random() < .7 ? F.last
@@ -2114,7 +2122,7 @@ const roster = sign(4.6, 2.9, (g, w, h, L) => {
 yard.add(at(roster, -9, YARD + 1.95, 22.6, FACE.my));
 yard.add(at(sign(4.6, 2.9, (g, w, h) => {
   g.fillStyle = '#f6f1e1'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b6ca8'; g.fillRect(0, 0, w, .72); put(g, 'Aircraft assembly', .25, .52, .42, '#fff');
-  [['Click', 'pick up, stick it anywhere'], ['Scroll', 'turn it round'], ['Hold E', 'tape it (or it leaves)'], ['Hold X', 'pull it off again'], ['Same', 'two the same? stick them together'], ['Q', 'throw it, not at people'], ['R', 'ready to launch']].forEach(([a, b], i) => { put(g, a, .25, 1.05 + i * .29, .26, '#1b6ca8'); put(g, b, 1.3, 1.05 + i * .29, .26, '#1b1a17', 'left', 600, 3.2); });
+  [['Click', 'pick up, stick it anywhere'], ['Scroll', 'turn it round'], ['Hold E', 'tape it (or it leaves)'], ['Hold X', 'pull it off again'], ['Same', 'two the same? stick them together'], ['Q', 'throw it, not at people'], ['R', 'ready to launch'], ['Shift', 'run'], ['C', 'crouch, or slide if you were running']].forEach(([a, b], i) => { put(g, a, .25, 1.02 + i * .215, .215, '#1b6ca8'); put(g, b, 1.3, 1.02 + i * .215, .215, '#1b1a17', 'left', 600, 3.2); });
 }, 160), -9, YARD + 1.95, 28.2, FACE.my));
 const partsBoard = sign(20, 5, (g, w, h, best = 0) => {
   g.fillStyle = '#f6f1e1'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8322a'; g.fillRect(0, 0, w, .66); put(g, 'What everything does', .3, .49, .44, '#fff'); put(g, 'Fly further to find more', w - .3, .47, .3, '#fff', 'right', 600);
@@ -2128,7 +2136,7 @@ const partsBoard = sign(20, 5, (g, w, h, best = 0) => {
 yard.add(at(partsBoard, -24, YARD + 3.05, 38.1, Math.PI), mesh('pbposts', g => { for (const x of [-33.4, -24, -14.6]) g.box(.18, 5.4, .18, WOOD, x, YARD + 2.7, 38.3); g.box(20.2, 5.2, .08, WOOD, -24, YARD + 3.05, 38.2); }));
 const jobBoard = sign(15, 4.4, (g, w, h) => {
   g.fillStyle = '#ffc91f'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1a17'; g.fillRect(0, 0, w, .72); put(g, 'Who does what in the air', .3, .52, .46, '#ffc91f'); put(g, 'Your job is on the green board', w - .3, .5, .3, '#fff', 'right', 600);
-  [['Pedals', '#d8322a', [['Q  E', 'one, then the other'], ['', 'Keep it even: blue arc fills'], ['X', 'sprint, when it is full']]],
+  [['Pedals', '#d8322a', [['Q  E', 'one, then the other'], ['', 'Keep it even: blue arc fills'], ['X', 'sprint, when it is full'], ['', 'A big shove. Birds bounce off'], ['', 'and legs get a second wind']]],
    ['Wings', '#1b6ca8', [['Space', 'flap, up you go'], ['', 'Flapping cracks off ice'], ['Hold G', 'patch: one more hit'], ['', 'and loose parts stay on']]],
    ['Tail', '#2f7d45', [['W  S', 'nose down, nose up'], ['A  D', 'lean left, lean right'], ['A A', 'roll left. D D rolls right'], ['', 'Nothing hits you mid-roll'], ['', 'Red on the dial: stalling']]],
    ['Cargo', '#6a3fa0', [['Click', 'throw junk. Hits pay'], ['F', 'jet, blower, fridge'], ['R', 'rocket on, rocket off'], ['H', 'goose horn'], ['', 'Less junk, less weight']]]].forEach(([name, c, rows], i) => {
@@ -2140,7 +2148,7 @@ yard.add(at(jobBoard, -27, YARD + 2.95, 3.5, 0), mesh('jbposts', g => { for (con
 const FEAT_KEY = DEBUG ? 'legally-a-plane-feats-debug' : 'legally-a-plane-feats', got = new Set(); try { for (const k of JSON.parse(localStorage.getItem(FEAT_KEY) || '[]')) if (Object.hasOwn(FEATS, k)) got.add(k); } catch { /* none yet */ }
 const featBoard = sign(13, 4.5, (g, w, h) => {
   const all = Object.keys(FEATS); g.fillStyle = '#26483c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b97a45'; g.lineWidth = .14; g.strokeRect(.07, .07, w - .14, h - .14);
-  put(g, 'Achievements', .35, .6, .46, '#fff'); put(g, 'Each one puts something in the wardrobe', 3.9, .59, .27, '#8fae9f', 'left', 600); put(g, `${got.size} of ${all.length}`, w - .35, .6, .4, '#ffc91f', 'right', 700);
+  put(g, 'Achievements', .35, .6, .46, '#fff'); put(g, 'Each one puts something in the wardrobe', 3.9, .59, .27, '#8fae9f', 'left', 600); put(g, `${got.size} of ${all.length}   ${[...got].reduce((n, k) => n + POINTS[k], 0)} G`, w - .35, .6, .4, '#ffc91f', 'right', 700);
   all.forEach((k, i) => { const x = .35 + Math.floor(i / 13) * 4.2, y = 1.0 + (i % 13) * .268, on = got.has(k); put(g, FEATS[k][0], x, y, .22, on ? '#ffc91f' : '#8fae9f', 'left', 700, 1.75); put(g, FEATS[k][1], x + 1.83, y, .175, on ? '#fff' : '#8fae9f', 'left', 600, 2.25); if (on) { g.strokeStyle = '#ffc91f'; g.lineWidth = .035; g.beginPath(); g.moveTo(x - .2, y - .08); g.lineTo(x - .14, y - .01); g.lineTo(x - .05, y - .17); g.stroke(); } });
 }, 140); featBoard.material.emissive.setHex(0x9a9a9a);
 yard.add(at(featBoard, -41.5, YARD + 3.0, 38.1, Math.PI), mesh('fbposts', g => { for (const x of [-47.4, -41.5, -35.6]) g.box(.18, 5.2, .18, WOOD, x, YARD + 2.6, 38.3); g.box(13.2, 4.7, .08, WOOD, -41.5, YARD + 3.0, 38.2); }));
@@ -2310,7 +2318,15 @@ function windSound(v, flying) {
 // ============================================================ THIS PLAYER'S VIEW OF THE GAME
 const C = { phase: 'title', t: 0, lobby: null, id: null, host: false, scraps: [], left: 0, buildLen: 60, snaps: [], off: null, queue: [], obs: new Map(), shots: new Map(), cash: new Map(), tramps: new Map(),
   arcs: new Map(), looks: {}, beans: new Map(), others: new Map(), report: null, crash: null, chase: false, menu: null, lock: false, shake: 0, paused: false, know: {}, zoneX: 0, aim: null, conn: null, sens: 1, tick: 0 };
-const me = { x: -30, y: YARD, z: 12, vy: 0, yaw: 0, pitch: 0, stun: 0, keys: {}, step: 0 };
+const me = { x: -30, y: YARD, z: 12, vy: 0, yaw: 0, pitch: 0, stun: 0, keys: {}, step: 0, duck: 0, gait: 1, slide: 0 };
+// Shift runs, C crouches, and crouching at a run is a slide. Gives back how much faster or slower than a walk you are going.
+function pace(dt, on, ground, f, moving, laden, mud) {
+  const k = me.keys, low = on && !!k.KeyC, run = on && (k.ShiftLeft || k.ShiftRight) && f > 0 && !laden && !low;
+  if (low && !me.low && ground && me.gait > 1.35 && moving) { me.slide = .8; me.gait = 2.1; hiss('lowpass', 900, 250, .5, .4); burst(me.x, me.y + .1, me.z, 10, mud ? [MINI_MUD, MINI_MUD2] : [0xd9b98a, 0xc9a878], 3, 0, .18, .6); }
+  me.low = low; if (!low || !moving) me.slide = 0; me.slide -= dt; me.running = run && moving;
+  const want = me.slide > 0 ? .7 + 1.4 * me.slide / .8 : low ? .5 : run ? mud ? 1.3 : 1.6 : 1; if (ground || !moving) me.gait += (want - me.gait) * Math.min(1, dt * (me.slide > 0 ? 14 : 9));
+  me.duck += ((low ? 1 : 0) - me.duck) * Math.min(1, dt * 14); return me.gait;
+}
 const look = { yaw: 0, pitch: -.08 };
 const plane = new Plane(); scene.add(plane.root); plane.upgrades(freshLevels()); dressYard(freshLevels());
 // ---- the wardrobe: step in front of it and you can see yourself
@@ -2426,7 +2442,8 @@ function gotEvent(m) {
     case 'got': { const c = C.cash.get(m.id); if (c) { burst(c.x, c.y, c.z, 14, [0x4cc46a, 0xf6f1e1], 5, v.vx * .8, .22); kill(c.m); C.cash.delete(m.id); } SND.cash(); C.money = (C.money || 0) + m.v; break; }
     case 'fuse': { SND.buy(); SND.stick(); if (sc) { const w = new THREE.Vector3(); plane.scraps.get(m.id)?.getWorldPosition(w); burst(w.x, w.y, w.z, 30, [0xffc91f, WHITE, 0x37a7ff], 5, 0, .16, .9); C.shake = .4; say(`${TIER[m.lvl]}${LORE[sc.kind][0].toLowerCase()}. Tape it down again.`); } break; }
     case 'feat': if ((!m.p || my) && !got.has(m.k) && FEATS[m.k]) { got.add(m.k); try { localStorage.setItem(FEAT_KEY, JSON.stringify([...got])); } catch { /* private window */ } featBoard.redraw(); closetBoard.redraw(); for (const k in WEAR) for (const it of WEAR[k][1]) if (it[2] === m.k || NEED[it[2]]?.[2] === got.size) say(`New in the wardrobe: ${it[1]}`); (C.feats ||= []).push(m.k); } break;
-    case 'sprint': SND.rocket(); C.shake = .5; shout('Sprint!'); break;
+    case 'sprint': SND.rocket(); hiss('bandpass', 300, 1800, 1.1, .5); C.shake = .7; shout('Sprint!'); burst(v.x - 3, v.y - .3, v.z, 26, [WHITE, 0xffe48a, 0xd9d2c4], 6, v.vx * .3, .3, .9); break;
+    case 'barge': SND.hit(); C.shake = .35; shout('Coming through'); break;
     case 'roll': C.roll = { d: m.d, t: 0 }; SND.flap(); SND.toss(); for (const b of C.beans.values()) b.w[3] -= m.d * 8; break;
     case 'patched': SND.stick(); SND.buy(); say('Patched. One more hit.'); break;
     case 'whirl': { C.shake = 1; SND.blow(); shout('Wheee'); for (const b of C.beans.values()) { b.w[3] += 9; b.w[2] -= 7; } burst(v.x, v.y, v.z, 40, [0xe2b56e, 0xf0cd90, 0xcf9f58], 9, v.vx * .7, .4, 1.4, 2); break; }
@@ -2473,8 +2490,8 @@ function crash(m) {
 }
 
 // where the plane is right now on this screen
-const V = { x: 0, y: 40, z: 0, vx: 0, vy: 0, vz: 0, pitch: 0, bank: 0, power: .6, stamina: 100, fuel: 0, junk: 12, hp: 3, burning: false, broken: false, horn: 0, gad: 0, boost: 0, ice: 0, heat: 0, flat: false, groove: 0, sprint: 0, rollWait: 0, patches: 2, patch: 0 };
-const VK = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'pitch', 'bank', 'power', 'stamina', 'fuel', 'junk', 'hp', 'burning', 'broken', 'horn', 'gad', 'boost', 'ice', 'heat', 'flat', 'groove', 'sprint', 'rollWait', 'patches', 'patch'];
+const V = { x: 0, y: 40, z: 0, vx: 0, vy: 0, vz: 0, pitch: 0, bank: 0, power: .6, stamina: 100, fuel: 0, junk: 12, hp: 3, burning: false, broken: false, horn: 0, gad: 0, boost: 0, ice: 0, heat: 0, flat: false, groove: 0, sprint: 0, rollWait: 0, patches: 2, patch: 0, puffed: 0 };
+const VK = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'pitch', 'bank', 'power', 'stamina', 'fuel', 'junk', 'hp', 'burning', 'broken', 'horn', 'gad', 'boost', 'ice', 'heat', 'flat', 'groove', 'sprint', 'rollWait', 'patches', 'patch', 'puffed'];
 const simNow = () => C.host ? (H.F?.s.t ?? 0) : C.off === null ? 0 : performance.now() / 1000 + C.off - .1;
 function view() {
   if (C.phase !== 'flight') return V;
@@ -2487,7 +2504,7 @@ function view() {
 
 // ============================================================ THE BACK YARD (things to do while somebody else is still taping)
 // A mud pit, a mine, a tower of junk, a toilet, some gnomes. The host runs the rules in MINI.tick and MINI.input, every screen draws from MINI.got.
-const MINI_KEY = DEBUG ? 'legally-a-plane-mini-debug' : 'legally-a-plane-mini', MINI_CAP = 30;
+const MINI_KEY = DEBUG ? 'legally-a-plane-mini-debug' : 'legally-a-plane-mini', MINI_CAP = 12;
 const MINI_AT = { pit: { x: -66.5, z: 13.5, r: 5.7, out: 6.9 }, pig: { x: -59.6, z: 20.9 }, mine: { x: -79, z: 5 }, gnomes: { x: -80, z: 17.6 }, mallet: { x: -75.6, z: 19.4 }, tower: { x: -65, z: 39 }, loo: { x: -79.5, z: 38 }, pipe: { x: -76, z: 41.6 }, door: { x: -86.05, z: 0 }, west: -91.4, south: -5.4, north: 44.4 };
 const MINI_MUD = 0x6b4423, MINI_MUD2 = 0x55351b;
 const MINI_FIND = {      // name, line, how likely
@@ -2629,7 +2646,7 @@ const MINI = {
       }
       case 'dig': {
         const i = num(m.i, -1), s = h.seams[i], at = MINI.seam[i]; if (!s || s.back > h.t || h.t < q.dig || !near({ x: at[0], z: at[2] }, 4.5)) return; q.dig = h.t + .32; s.hp--; MINI.tell('dig', { p: p.id, i, hp: s.hp }); if (s.hp > 0) return;
-        s.back = h.t + 9; let f = MINI.dug(), v = 0; if (f === 'gold') { v = Math.min(MINI_CAP - h.paid, Math.floor(rnd(4, 11))); if (v <= 0) { f = 'fool'; v = 0; } else { h.paid += v; H.bank += v; if (h.paid >= MINI_CAP) feat('gold', p.id); save(); MINI.keep(); sendLobby(); } }
+        s.back = h.t + 9; let f = MINI.dug(), v = 0; if (f === 'gold') { v = Math.min(MINI_CAP - h.paid, Math.floor(rnd(1, 5))); if (v <= 0) { f = 'fool'; v = 0; } else { h.paid += v; H.bank += v; if (h.paid >= MINI_CAP) feat('gold', p.id); save(); MINI.keep(); sendLobby(); } }
         MINI.tell('find', { p: p.id, i, f, v }); MINI.sync(); break;
       }
       case 'gnomes': if (!h.gn && near(MINI_AT.gnomes, 9)) { h.gn = { t0: h.t, end: h.t + 31, next: h.t + 1.2, up: {}, score: {}, last: -1 }; MINI.tell('gnstart', { p: p.id }); MINI.sync(); } break;
@@ -2729,8 +2746,8 @@ const MINI = {
   stride(h) {
     const M = MINI, k = me.keys, on = playing() && me.stun <= 0, A = MINI_AT, mud = me.y < YARD + .05 && Math.hypot(me.x - A.pit.x, me.z - A.pit.z) < A.pit.r;
     let f = on ? (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) : 0, r = on ? (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) : 0; const l = Math.hypot(f, r) || 1; f /= l; r /= l;
-    const w = held(), sp = w && SCRAP[w.kind].heavy && w.holders.length < 2 ? 2.1 : mud ? 4.9 : 6.4, c = Math.cos(me.yaw), s = Math.sin(me.yaw), grip = Math.exp(-h * (M.g ? 4.5 : .6));
-    me.x += ((c * f - s * r) * sp + M.kx) * h; me.z += ((s * f + c * r) * sp + M.kz) * h; M.kx *= grip; M.kz *= grip;
+    const w = held(), sp = w && SCRAP[w.kind].heavy && w.holders.length < 2 ? 2.1 : mud ? 4.9 : 6.4, go = sp * pace(h, on, M.g, f, !!(f || r), sp < 3, mud), tall = 1.35 - .5 * me.duck, c = Math.cos(me.yaw), s = Math.sin(me.yaw), grip = Math.exp(-h * (M.g ? 4.5 : .6));
+    me.x += ((c * f - s * r) * go + M.kx) * h; me.z += ((s * f + c * r) * go + M.kz) * h; M.kx *= grip; M.kz *= grip;
     if (on && k.Space && M.g) { me.vy = 5.6; M.g = false; }
     const py = me.y, was = M.g; me.vy -= 15 * h; me.y += me.vy * h; M.g = false; M.on = null; const floor = M.ground(me.x, me.z), base = me.y <= floor || (was && me.vy <= 0 && me.y - floor < .12);
     if (base) { if (me.vy < -4 && mud) { MINI_SND.splat(); burst(me.x, YARD + .2, me.z, 12, [MINI_MUD, MINI_MUD2], 3.5, 0, .16, .7); } me.y = floor; me.vy = Math.max(0, me.vy); M.g = true; if (M.run && me.stun <= 0) { M.run = null; MINI_SND.sad(); M.tellMe('Back to the queue', '', 1.4); } }
@@ -2739,8 +2756,8 @@ const MINI = {
       if (foot && me.vy <= 0 && py >= T - .32 && me.y <= T + .001) {
         me.y = T; if (o.jump) { me.vy = o.jump; o.wob = 1; SND.boing(); } else { if (M.last !== o && o.land) o.land(); me.vy = 0; M.g = true; M.on = o; } if (o.i !== undefined) M.last = o;
         if (o.i === 0 && !M.run) M.run = { t: M.clock }; if (o.top && M.run) { const t = M.clock - M.run.t; M.run = null; send({ t: 'mini', a: 'top', s: Math.round(t * 100) / 100 }); }
-      } else if (me.y < T - .32 && me.y + 1.35 > B) {
-        if (foot && me.vy > 0 && py + 1.35 <= B + .06) { me.y = B - 1.35; me.vy = 0; continue; }
+      } else if (me.y < T - .32 && me.y + tall > B) {
+        if (foot && me.vy > 0 && py + tall <= B + .06) { me.y = B - tall; me.vy = 0; continue; }
         if (o.r) { const d = Math.hypot(dx, dz) || .01, q = o.r + .34; if (d < q) { me.x = o.x + dx / d * q; me.z = o.z + dz / d * q; } }
         else { const px = o.w + .34 - Math.abs(dx), pz = o.d + .34 - Math.abs(dz); if (px > 0 && pz > 0) { if (px < pz) { me.x += Math.sign(dx || 1) * px; M.kx *= -.3; } else { me.z += Math.sign(dz || 1) * pz; M.kz *= -.3; } } }
       }
@@ -2748,7 +2765,7 @@ const MINI = {
     if (M.g && !M.on) M.last = null;
     me.x = Math.max(me.x, A.west); me.z = clamp(me.z, A.south, A.north); if (me.x > -56.8 && (me.z > 37.4 || me.z < 5)) me.x = -56.8;
     if (truck.visible && Math.abs(me.x - truck.position.x + 1) < 5 && Math.abs(me.z - 27) < 1.8 && me.y < YARD + 2.4 && !(M.truckT > M.clock)) { M.truckT = M.clock + 1.5; M.kz = me.z > 27 ? 9 : -9; M.kx = C.t < 4 ? 9 : -9; me.vy = 9; M.g = false; me.stun = .7; C.shake = 1.2; SND.hit(); SND.oof(); M.tellMe('Delivery', 'Your scrap has arrived.', 2.4); }
-    const mv = Math.abs(f) + Math.abs(r); me.step += mv * h * 9; if (mud && mv && M.g && (M.step += h) > .32) { M.step = 0; MINI_SND.squelch(); }
+    const mv = Math.abs(f) + Math.abs(r); me.step += mv * h * 9 * (me.slide > 0 ? 0 : me.gait); if (mud && mv && M.g && (M.step += h) > .32) { M.step = 0; MINI_SND.squelch(); }
   },
   sitDown() { const M = MINI, L = MINI_AT.loo; M.mode = 'loo'; M.fill = null; M.run = null; me.x = L.x + .1; me.y = YARD + .62; me.z = L.z; me.vy = M.kx = M.kz = 0; me.yaw = Math.PI; me.pitch = .08; SND.stick(); },
   wait(h) {                                                          // sat on the toilet, or lying where it left you
@@ -3179,8 +3196,8 @@ function walkAbout(dt) {
   if (MINI.walk(dt)) return;       // out the back
   const k = me.keys, on = playing() && !CLOSET.on && me.stun <= 0; me.stun -= dt;
   let f = on ? (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) : 0, r = on ? (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) : 0; const l = Math.hypot(f, r) || 1; f /= l; r /= l;
-  const h = held(), sp = h && SCRAP[h.kind].heavy && h.holders.length < 2 ? 2.1 : 6.4, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
-  me.x += (c * f - s * r) * sp * dt; me.z += (s * f + c * r) * sp * dt;
+  const h = held(), sp = h && SCRAP[h.kind].heavy && h.holders.length < 2 ? 2.1 : 6.4, go = sp * pace(dt, on, me.y <= YARD + .02, f, !!(f || r), sp < 3), c = Math.cos(me.yaw), s = Math.sin(me.yaw);
+  me.x += (c * f - s * r) * go * dt; me.z += (s * f + c * r) * go * dt;
   if (CLOSET.on) { me.x = CLOSET.x; me.z = CLOSET.z; }
   const over = me.x > .2, ground = over ? -99 : YARD;
   if (on && k.Space && me.y <= ground + .01 && !over) me.vy = 5.6;
@@ -3189,7 +3206,7 @@ function walkAbout(dt) {
   if (!over) { me.z = clamp(me.z, 4.6, 37.8); me.x = Math.max(me.x, -56); if (me.y < YARD) me.x = Math.max(me.x, .3); } else me.x = Math.min(me.x, 9);
   const box = (x, z, w, d) => { const dx = me.x - x, dz = me.z - z, px = w + .4 - Math.abs(dx), pz = d + .4 - Math.abs(dz); if (px > 0 && pz > 0) { if (px < pz) me.x += Math.sign(dx || 1) * px; else me.z += Math.sign(dz || 1) * pz; } };
   if (me.y < YARD + 1.6 && !over) { box(STAND.x, STAND.z, 1.4, .8); box(BUTTON.x, BUTTON.z, .4, .4); if (!CLOSET.on) { box(CLOSET.x, 4.0, 1.5, .7); box(CLOSET.x + 3.3, 5.45, 1.1, .2); } if (skip.box) box(skip.box.x, skip.box.z, skip.box.w, skip.box.d); box(-48.3, 11.5, 1, 8.8); box(-43.6, 2.9, 4.5, .15); box(-43.6, 20.1, 4.5, .15); box(-8.85, 25.4, .1, 5.2); if (C.phase === 'build' && C.t < 6) box(truck.position.x - 1, 27, 4.5, 1.3); }
-  me.step += (Math.abs(f) + Math.abs(r)) * dt * 9;
+  me.step += (Math.abs(f) + Math.abs(r)) * dt * 9 * (me.slide > 0 ? 0 : me.gait);
   if (C.phase === 'build') {
     const a = C.aim?.on, sc = C.scraps.find(q => q.id === a), t = on && k.KeyE && sc && sc.tape < 1 ? a : null, x = on && k.KeyX && a !== undefined ? a : null;
     if (t !== (C.tape ?? null)) { C.tape = t; send({ t: 'build', a: 'tape', on: t !== null, id: t }); } if (x !== (C.pull ?? null)) { C.pull = x; send({ t: 'build', a: 'pull', on: x !== null, id: x }); }
@@ -3203,7 +3220,7 @@ function aimCam(yaw, pitch, base) { camE.set(pitch, -yaw - Math.PI / 2, 0); camQ
 function frame(dt) {
   C.t += dt; const L = C.lobby, ph = C.phase, inYard = ph === 'garage' || ph === 'build', v = view(), now = performance.now(), t = simNow();
   while (C.queue.length && (C.queue[0].st <= t || C.queue[0].st > t + 5)) apply(C.queue.shift());
-  if (inYard) { walkAbout(dt); C.sendT = (C.sendT || 0) + dt; if (C.sendT > .1) { C.sendT = 0; send({ t: 'walk', x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch }); } }
+  if (inYard) { walkAbout(dt); C.sendT = (C.sendT || 0) + dt; if (C.sendT > .1) { C.sendT = 0; send({ t: 'walk', x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, d: +me.duck.toFixed(2) }); } }
   if (ph === 'flight') { C.sendT = (C.sendT || 0) + dt; if (C.sendT > .2) { C.sendT = 0; send({ t: 'look', yaw: look.yaw, pitch: look.pitch }); } }
   // put the plane where it belongs
   const R = plane.root, flying = ph === 'flight';
@@ -3214,7 +3231,7 @@ function frame(dt) {
     const n = Math.ceil(3 - C.t); if (n !== C.beepN && n >= 0) { C.beepN = n; SND.beep(n === 0); if (n === 0) hiss('lowpass', 300, 900, 1.8, .5); } if (k > 0) C.shake = Math.max(C.shake, .12); if (k > .25 && L.lv.ramp >= 3) { burst(x - 1.5, R.position.y - .8, rnd(-.8, .8), 2 + L.lv.ramp, [0xffd24a, 0xff7a3d, 0x37a7ff], 3, 4, .3, .5, 0); C.shake = Math.max(C.shake, .35); }
   }
   if (C.roll && ((C.roll.t += dt / .65) > 1 || !flying)) C.roll = null; const barrel = C.roll ? C.roll.d * 6.283 * (C.roll.t * C.roll.t * (3 - 2 * C.roll.t)) : 0;
-  if (flying) { if (v.patch > 0 && (C.rip = (C.rip || 0) - dt) < 0) { C.rip = .24; SND.tape(); } if (v.sprint > 0) burst(v.x + 1.5, v.y - .4, v.z + rnd(-.4, .4), 1, [WHITE, 0xffc91f], 2, v.vx * .5, .14, .5, 2); R.position.set(v.x, v.y, v.z); R.rotation.set(v.bank + barrel, -Math.atan2(v.vz, Math.max(5, v.vx)), v.pitch); }
+  if (flying) { if (v.patch > 0 && (C.rip = (C.rip || 0) - dt) < 0) { C.rip = .24; SND.tape(); } if (v.sprint > 0) { burst(v.x + 1.5, v.y - .4, v.z + rnd(-.5, .5), 2, [WHITE, 0xffc91f], 2, v.vx * .4, .16, .5, 2); plane.turn += dt * 26; plane.spin += dt * 40; C.shake = Math.max(C.shake, .06); } R.position.set(v.x, v.y, v.z); R.rotation.set(v.bank + barrel, -Math.atan2(v.vz, Math.max(5, v.vx)), v.pitch); }
   if (ph === 'orbit') { const k = C.t, p = C.crash?.p || [FINISH, 40, 0]; R.position.set(p[0] + 14 * k * Math.exp(-k * .1), p[1] + 5 * k, p[2]); R.rotation.set(k * .22, k * .1, .3 + Math.sin(k * .3) * .3); V.x = R.position.x; V.power = .15; V.burning = false; V.vy = 0; }
   const keyOf = c => me.keys[c] && myJobs().includes('T') ? 1 : 0;
   plane.animate(dt, v, ['launch', 'flight', 'orbit'].includes(ph), flying ? { pitch: myJobs().includes('T') ? keyOf('KeyS') - keyOf('KeyW') : clamp(((v.pitch - (C.lp || 0)) / dt), -1, 1), bank: myJobs().includes('T') ? keyOf('KeyD') - keyOf('KeyA') : clamp(v.bank * 2, -1, 1) } : null);
@@ -3224,9 +3241,9 @@ function frame(dt) {
   if (L) for (const p of L.players) {
     const b = C.beans.get(p.id), own = p.id === C.id; if (!b) continue; let moved = 0;
     if (inYard) {
-      if (b.root.parent !== scene) scene.add(b.root); b.fly = null; b.root.quaternion.identity(); b.root.scale.setScalar(1); let s = me;
-      if (!own) { const o = C.others.get(p.id); if (!o) { b.root.visible = false; continue; } const k = clamp((now - o.at) / 100, 0, 1), a = o.a, q = o.b, dy = Math.atan2(Math.sin(q.yaw - a.yaw), Math.cos(q.yaw - a.yaw)); s = Math.abs(q.y - a.y) > 15 ? q : { x: a.x + (q.x - a.x) * k, y: a.y + (q.y - a.y) * k, z: a.z + (q.z - a.z) * k, yaw: a.yaw + dy * k, pitch: q.pitch }; moved = Math.hypot(q.x - a.x, q.z - a.z) > .05 ? 1 : 0; }
-      b.root.visible = true; b.root.position.set(s.x, s.y + (moved ? Math.abs(Math.sin(now / 90)) * .1 : 0), s.z); b.root.rotation.set(0, -s.yaw, moved ? Math.sin(now / 90) * .06 : 0); b.tilt.rotation.y = 0; b.first(own && !CLOSET.on); if (own && CLOSET.on) { b.tag.visible = false; CLOSET.t += dt; b.root.rotation.y += Math.sin(CLOSET.t * .9) * .5; } b.cam = s;
+      if (b.root.parent !== scene) scene.add(b.root); b.fly = null; b.root.quaternion.identity(); let s = me, d = 0;
+      if (!own) { const o = C.others.get(p.id); if (!o) { b.root.visible = false; continue; } const k = clamp((now - o.at) / 100, 0, 1), a = o.a, q = o.b, dy = Math.atan2(Math.sin(q.yaw - a.yaw), Math.cos(q.yaw - a.yaw)); s = Math.abs(q.y - a.y) > 15 ? q : { x: a.x + (q.x - a.x) * k, y: a.y + (q.y - a.y) * k, z: a.z + (q.z - a.z) * k, yaw: a.yaw + dy * k, pitch: q.pitch }; d = (a.d || 0) + ((q.d || 0) - (a.d || 0)) * k; moved = Math.hypot(q.x - a.x, q.z - a.z) > .05 ? 1 : 0; }
+      b.root.scale.set(1 + .14 * d, 1 - .4 * d, 1 + .14 * d); b.tag.scale.y = .3 / (1 - .4 * d); b.root.visible = true; b.root.position.set(s.x, s.y + (moved ? Math.abs(Math.sin(now / 90)) * .1 : 0), s.z); b.root.rotation.set(0, -s.yaw, moved ? Math.sin(now / 90) * .06 : 0); b.tilt.rotation.y = 0; b.first(own && !CLOSET.on); if (own && CLOSET.on) { b.tag.visible = false; CLOSET.t += dt; b.root.rotation.y += Math.sin(CLOSET.t * .9) * .5; } b.cam = s;
       const h = C.scraps.find(q => q.at === 'held' && q.holders.includes(p.id)), taping = own ? C.tape != null : false, arms = own && !h && !taping && !CLOSET.on;
       for (const a of [...b.arms, ...b.hands]) a.visible = !arms; if (h) b.handTo([.8, .72, .42], [.8, .72, -.42]); else if (taping) { const w = Math.sin(now / 60) * .15; b.handTo([.7, 1.05 + w, .2], [.7, 1.05 - w, -.2]); } else b.handTo([.12, .38, .52], [.12, .38, -.52]);
       b.shake(moved * Math.sin(now / 90) * 5, 0, dt);
@@ -3275,7 +3292,7 @@ function frame(dt) {
   // camera
   C.shake = Math.max(0, C.shake - dt * 1.6); const sh = C.shake * C.shake * .35; let fov = 75;
   if (ph === 'title') { const a = now / 14000; camera.position.set(STAND.x + 1 + 13 * Math.cos(a), YARD + 4.6 + Math.sin(a * .7), STAND.z + 6 + 11 * Math.sin(a)); camera.lookAt(STAND.x, STAND.y + .3, STAND.z); camera.translateX(-3.6); fov = 55; }
-  else if (inYard) { camera.position.set(me.x, me.y + 1.42 + Math.abs(Math.sin(me.step)) * .05, me.z); aimCam(me.yaw, me.pitch); if (me.stun > 0) camera.rotateZ(Math.sin(Math.min(1, me.stun) * Math.PI) * .9); if (CLOSET.on) { camera.position.set(CLOSET.x + 1.45, YARD + 1.6, CLOSET.z + 3.7); camera.lookAt(CLOSET.x + 1.45, YARD + 1.25, CLOSET.z - 1); fov = 52; } }
+  else if (inYard) { camera.position.set(me.x, me.y + 1.42 - .6 * me.duck + Math.abs(Math.sin(me.step)) * (me.running ? .09 : .05), me.z); if (me.running || me.slide > 0) fov += 9; aimCam(me.yaw, me.pitch); if (me.stun > 0) camera.rotateZ(Math.sin(Math.min(1, me.stun) * Math.PI) * .9); if (CLOSET.on) { camera.position.set(CLOSET.x + 1.45, YARD + 1.6, CLOSET.z + 3.7); camera.lookAt(CLOSET.x + 1.45, YARD + 1.25, CLOSET.z - 1); fov = 52; } }
   else if (ph === 'crash') { const p = C.crash?.p || [0, 0, 0], a = Math.PI + (C.crash?.a > 3 ? 1 : -1) * (.35 + C.t * .06), d = 14 + C.t * 1.1, x = p[0] + 7 + (C.crash?.v[0] || 0) * .35 * Math.min(1, C.t * .5); camera.position.set(Math.max(x + d * Math.cos(a), 3), 7.5 + C.t * .5, p[2] + d * Math.sin(a)); camera.lookAt(x, .5, p[2]); camera.translateX(2.6); fov = 62; }
   else if (ph === 'orbit') { const p = R.position, a = 2.5 + C.t * .1; camera.position.set(p.x + 15 * Math.cos(a), p.y + 3 - C.t * .2, p.z + 15 * Math.sin(a)); camera.lookAt(p); fov = 60; }
   else {
@@ -3285,6 +3302,7 @@ function frame(dt) {
     C.px = R.position.x;
   }
   if (sh) { camera.position.x += rnd(-sh, sh); camera.position.y += rnd(-sh, sh); camera.position.z += rnd(-sh, sh); }
+  if (flying && v.sprint > 0) fov += 16 * Math.min(1, v.sprint);
   if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, ph === C.lastPh ? dt * 5 : 1); camera.updateProjectionMatrix(); } C.lastPh = ph;
   aimAt();
 
@@ -3320,6 +3338,14 @@ const slow = dt => ['crash'].includes(C.phase) && C.t < 1.5 ? dt * .28 : dt;
 // ============================================================ SCREEN TEXT AND METERS
 const shown = {};
 function text(id, s) { if (shown[id] !== s) { shown[id] = s; $(id).textContent = s; } }
+function featPop(k) {      // a round badge that opens into a pill, says its piece and shuts again
+  const el = document.createElement('div'), cv = document.createElement('canvas'), tx = document.createElement('div'), g = cv.getContext('2d'), me4 = Math.max(0, C.lobby.players.findIndex(p => p.id === C.id)); el.className = 'pill'; tx.className = 'words'; cv.width = cv.height = 152; g.translate(76, 76);
+  const disc = g.createRadialGradient(-14, -22, 4, 0, 0, 56); disc.addColorStop(0, '#f4f6f4'); disc.addColorStop(1, '#a4aaa6'); g.lineWidth = 10;
+  for (let i = 0; i < 4; i++) { g.strokeStyle = i === me4 ? '#9be32b' : '#6b7073'; g.beginPath(); g.arc(0, 0, 63, [Math.PI, -Math.PI / 2, Math.PI / 2, 0][i] + .09, [Math.PI, -Math.PI / 2, Math.PI / 2, 0][i] + Math.PI / 2 - .09); g.stroke(); }      // your quarter lights up
+  g.fillStyle = disc; g.beginPath(); g.arc(0, 0, 51, 0, 7); g.fill(); g.rotate(-.35); g.fillStyle = '#4c8a12'; for (const [x, y, w, h] of [[-32, -6, 58, 13], [-8, -34, 15, 68], [-33, -17, 9, 34]]) g.fillRect(x, y, w, h); g.beginPath(); g.arc(26, .5, 6.5, 0, 7); g.fill(); g.fillRect(34, -15, 4, 31);
+  tx.append('Achievement unlocked', document.createElement('br'), `${POINTS[k]}G - ${FEATS[k][0]}`); el.append(cv, tx); $('feat').replaceChildren(el); el.style.setProperty('--w', 76 + tx.offsetWidth + 'px');
+  hiss('lowpass', 500, 1400, .12, .25); tone('sine', 330, 660, .12, .3); tone('sine', 659, 659, .5, .22, .16); tone('sine', 988, 988, .7, .2, .28); tone('triangle', 1319, 1319, .9, .1, .4);
+}
 function hud(dt, v) {
   const L = C.lobby, ph = C.phase; if (!L) return; const inYard = ph === 'garage' || ph === 'build', air = ph === 'flight' || ph === 'launch';
   $('cross').classList.toggle('hide', !(inYard || (air && myJobs().includes('C')))); $('cross').classList.toggle('on', !!C.aim); text('prompt', inYard && C.aim?.text || '');
@@ -3328,7 +3354,7 @@ function hud(dt, v) {
   guess(dt, inYard ? L : null);
   if (ph === 'build') { if (!C.paused && !H.paused && C.t > 3) C.left = Math.max(0, C.left - dt); const s = Math.ceil(C.left); text('clock', C.t < 3 ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); $('clock').classList.toggle('low', s <= 10); if (s <= 5 && s > 0 && s !== C.tickS) { C.tickS = s; SND.beep(0); } const r = L.players.filter(p => p.ready).map(p => p.name); text('ready', r.length ? `Ready: ${r.join(', ')}` : ''); } else { text('clock', ''); text('ready', ''); }
   if (ph === 'flight') { const k = `${Math.max(0, Math.round(v.x))} m`, q = `Best ${L.best} m\n${v.broken ? 'No plane left' : v.hp + (v.hp === 1 ? ' hit left' : ' hits left')}${v.ice > .08 ? `\nIce ${Math.round(v.ice * 100)}%` : ''}${v.heat > .05 ? `\nHeat ${Math.round(v.heat * 100)}%` : ''}${v.flat && C.scraps.some(s => s.at === 'slot' && SCRAP[s.kind].push && s.kind !== 'alienThing') ? '\nBatteries flat' : ''}`; if (shown.dist !== k + q) { shown.dist = k + q; const s = document.createElement('small'); s.textContent = q; $('dist').replaceChildren(k, s); } } else text('dist', '');
-  C.featT = (C.featT || 0) - dt; if (C.featT <= 0 && shown.feat) { shown.feat = ''; $('feat').replaceChildren(); C.featT = .3; } else if (C.featT <= 0 && C.feats?.length) { const k = shown.feat = C.feats.shift(), b = document.createElement('b'); b.textContent = FEATS[k][0]; $('feat').replaceChildren('Achievement', b, FEATS[k][1]); C.featT = 3.6; SND.buy(); }
+  C.featT = (C.featT || 0) - dt; if (C.featT <= 0 && shown.feat) { shown.feat = ''; $('feat').replaceChildren(); C.featT = .3; } else if (C.featT <= 0 && C.feats?.length) { shown.feat = C.feats.shift(); featPop(shown.feat); C.featT = 5.8; }
   let big = '', small = '';
   if (C.paused) { big = 'Paused'; small = `${L.players[0]?.name || 'The owner'} is looking at another tab`; }
   else if (ph === 'launch' && C.t < 3) { big = String(Math.ceil(3 - C.t)); const m = mine(); small = m?.spec ? 'You can watch this one' : L.players.length === 1 ? 'W A S D to steer, A or D twice to roll. Space to flap. Click to throw. G to patch. X to sprint.' + (C.scraps.some(s => s.at === 'slot' && SCRAP[s.kind].use) ? ' F for the gadget.' : '') : m.jobs.map(j => `${JOB[j].name}: ${JOB[j].keys}`).join('      '); }
@@ -3363,7 +3389,7 @@ function meters(v) {
   const word = (t, x, y, s = 17, a = 'center', c = '#fff') => { g.font = `700 ${s}px ${FONT}`; g.textAlign = a; g.lineWidth = 4; g.strokeStyle = '#1b1a17aa'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
   jobs.forEach((j, i) => {
     const x = i * 190 + 95;
-    if (j === 'P') { g.lineWidth = 15; for (const [a, b, c] of [[1, 1.4, '#d8322a'], [1.4, 1.7, '#ffc91f'], [1.7, 2, '#4cc46a']]) { g.strokeStyle = c; g.beginPath(); g.arc(x, 82, 56, a * Math.PI, b * Math.PI); g.stroke(); } const a = Math.PI * (1 + v.power); g.strokeStyle = '#1b1a17'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, 82); g.lineTo(x + 58 * Math.cos(a), 82 + 58 * Math.sin(a)); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); g.lineWidth = 7; g.strokeStyle = '#1b1a1788'; g.beginPath(); g.arc(x, 82, 41, Math.PI, 2 * Math.PI); g.stroke(); g.strokeStyle = v.groove >= .95 ? '#a6f08a' : '#7fc8ff'; g.beginPath(); g.arc(x, 82, 41, Math.PI, Math.PI * (1 + (v.sprint > 0 ? v.sprint / 3 : v.groove))); g.stroke(); word(v.sprint > 0 ? 'Sprinting' : v.groove >= .95 ? 'X  sprint' : 'Legs', x, 105, 17, 'center', v.sprint > 0 || v.groove >= .95 ? '#a6f08a' : '#fff'); }
+    if (j === 'P') { g.lineWidth = 15; for (const [a, b, c] of [[1, 1.4, '#d8322a'], [1.4, 1.7, '#ffc91f'], [1.7, 2, '#4cc46a']]) { g.strokeStyle = c; g.beginPath(); g.arc(x, 82, 56, a * Math.PI, b * Math.PI); g.stroke(); } const a = Math.PI * (1 + v.power); g.strokeStyle = '#1b1a17'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, 82); g.lineTo(x + 58 * Math.cos(a), 82 + 58 * Math.sin(a)); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); g.lineWidth = 7; g.strokeStyle = '#1b1a1788'; g.beginPath(); g.arc(x, 82, 41, Math.PI, 2 * Math.PI); g.stroke(); g.strokeStyle = v.groove >= .95 ? '#a6f08a' : '#7fc8ff'; g.beginPath(); g.arc(x, 82, 41, Math.PI, Math.PI * (1 + (v.sprint > 0 ? v.sprint / 3 : v.groove))); g.stroke(); word(v.sprint > 0 ? 'Sprinting' : v.puffed > 0 ? 'Puffed' : v.groove >= .95 ? 'X  sprint' : 'Legs', x, 105, 17, 'center', v.sprint > 0 || v.groove >= .95 ? '#a6f08a' : '#fff'); }
     if (j === 'W') { for (let k = 0; k < 4; k++) { const f = clamp(v.stamina / 25 - k, 0, 1), X = x - 78 + k * 40; g.fillStyle = '#1b1a1799'; g.fillRect(X, 40, 36, 42); g.fillStyle = f >= 1 ? '#ffc91f' : '#c9a052'; g.fillRect(X, 82 - 42 * f, 36, 42 * f); } if (v.patch > 0) { g.fillStyle = '#1b1a17'; g.fillRect(x - 78, 20, 156, 12); g.fillStyle = '#a6f08a'; g.fillRect(x - 76, 22, 152 * v.patch, 8); } else if (v.patches > 0) word(`G  patch (${v.patches} left)`, x - 78, 32, 15, 'left', v.hp <= 2 ? '#a6f08a' : '#fff'); word('Flaps', x, 105); }
     if (j === 'T') { g.save(); g.translate(x, 48); g.beginPath(); g.arc(0, 0, 42, 0, 7); g.fillStyle = '#1b1a17'; g.fill(); g.beginPath(); g.arc(0, 0, 38, 0, 7); g.clip(); g.rotate(-v.bank); const p = v.pitch * 90, red = p - (Math.atan2(v.vy, v.vx) + stallAt(C.lobby.lv)) * 90; g.fillStyle = '#5bbcf0'; g.fillRect(-60, -60, 120, 120); g.fillStyle = '#a9713f'; g.fillRect(-60, p, 120, 160); g.fillStyle = '#fff'; g.fillRect(-60, p - 1, 120, 2); g.fillStyle = '#d8322a'; g.fillRect(-60, red - 160, 120, 160); g.restore(); g.fillStyle = '#ffc91f'; g.fillRect(x - 24, 46, 15, 4); g.fillRect(x + 9, 46, 15, 4); g.fillRect(x - 2, 46, 4, 4); const st = stallOf(v); if (v.rollWait <= 0) word('A A', x - 66, 54, 15, 'center', '#a6f08a'), word('D D', x + 66, 54, 15, 'center', '#a6f08a'); word(st > 1 ? 'Stalling' : 'Level-ish', x, 107, 17, 'center', st > 1 ? '#ff7d5e' : '#fff'); }
     if (j === 'C') { for (let k = 0; k < Math.min(16, v.junk); k++) { g.fillStyle = ['#ffb400', '#37a7ff', '#f6f1e1', '#ff5a4d'][k % 4]; g.fillRect(x - 78 + (k % 8) * 20, 64 - Math.floor(k / 8) * 20, 16, 16); } word(v.junk ? `Junk ${v.junk}` : 'No junk', x, 105); if (v.gad) word(`F  ${GADGET_NAME[v.gad]}`, x - 78, 14, 17, 'left', '#a6f08a'); const lv = C.lobby.lv; if (lv.rocket) word(v.fuel > 0 ? `Rocket ${v.fuel.toFixed(1)} s` : 'Rocket spent', x - 78, 34, 15, 'left', v.fuel > 0 ? '#ffc91f' : '#ccc'); if (lv.horn) word(v.horn > 0 ? `Horn ${Math.ceil(v.horn)}` : 'Horn', x + 80, 34, 15, 'right', v.horn > 0 ? '#ccc' : '#ffc91f'); }
@@ -3396,7 +3422,7 @@ $('name').focus();
 if (DEBUG) {
   const d = document.createElement('div'); d.id = 'debug'; d.innerHTML = 'Money <input id="dm" type="number" value="500"> Start at <input id="dx" type="number" value="0"> m Jobs <input id="dj" placeholder="all"> <button type="button">Set</button>'; $('ui').append(d);
   d.querySelector('button').onclick = e => { H.bank = Math.max(0, +$('dm').value || 0); H.startX = +$('dx').value || 0; const j = $('dj').value.toUpperCase().replace(/[^PWTC]/g, ''); H.force = j ? [...j] : null; H.manual = !!j; if (H.on) { dealJobs(); sendLobby(); } e.target.blur(); };
-  window.LAP = { MINI, MINI_AT, sendPlane, sendLobby, CLOSET, WEAR, owns, closetOpen, cleanWear, halfWide, scenePlane: plane, SONG, solidAt, ghost, labelOf, posOf, roomFor, stuckOn, blockedBy, sayBalance, Geo, HULL_GEO, ENGINE_GEO, TAIL_GEO, FEATS, got, TUNE, AIR, FUSE, UPGRADES, ZONES, HAPPEN, SPAWN, happen, slotOpen, SHOP, Plane, forecast, touchdown, rollPile, unlocked, LORE, foeMesh, scrapMesh, trampMesh, cashMesh, THREE, Bean, H, C, me, look, plane, V, scene, camera, renderer, handleInput, send, view, hostTick, enter, newRun, step, hit, SCRAP, foePos, FOES, recv, frame, startBuild, yardMesh, S };
+  window.LAP = { featPop, POINTS, MINI, MINI_AT, sendPlane, sendLobby, CLOSET, WEAR, owns, closetOpen, cleanWear, halfWide, scenePlane: plane, SONG, solidAt, ghost, labelOf, posOf, roomFor, stuckOn, blockedBy, sayBalance, Geo, HULL_GEO, ENGINE_GEO, TAIL_GEO, FEATS, got, TUNE, AIR, FUSE, UPGRADES, ZONES, HAPPEN, SPAWN, happen, slotOpen, SHOP, Plane, forecast, touchdown, rollPile, unlocked, LORE, foeMesh, scrapMesh, trampMesh, cashMesh, THREE, Bean, H, C, me, look, plane, V, scene, camera, renderer, handleInput, send, view, hostTick, enter, newRun, step, hit, SCRAP, foePos, FOES, recv, frame, startBuild, yardMesh, S };
 }
 
 // ============================================================ MAIN LOOP
