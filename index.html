@@ -128,7 +128,7 @@
 import * as THREE from 'three';
 
 // ============================================================ SETTINGS
-const VERSION = '1.10.2';
+const VERSION = '1.11';
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const SAVE_KEY = DEBUG ? 'legally-a-plane-debug' : 'legally-a-plane-v1';
 const STAGE = 700, FINISH = 7000, YARD = 37, DT = 1 / 60;
@@ -249,42 +249,42 @@ const LORE = {          // name, joke, what it actually does
   trafficCone:  ['Traffic cone', 'Nobody saw you take it.', 'Less drag. On the nose, smashes one thing'],
   deskFan:      ['Desk fan', 'Three speeds, all of them low.', 'Pushes you along the whole way'],
   mattress:     ['Mattress', 'Do not smell it.', 'Bounces you off the ground once'],
-  flamingo:     ['Inflatable flamingo', 'Has never once complained.', 'Two small bounces, takes a hit'],
-  surfboard:    ['Surfboard', 'Rated for a different kind of wave.', 'Great wing, skims off the ground once'],
-  fridge:       ['Fridge', 'Still has a lunch in it.', 'Takes two hits. F drops it: up you go'],
+  flamingo:     ['Inflatable flamingo', 'Has never once complained.', 'Two bounces, takes a hit, floats a bit'],
+  surfboard:    ['Surfboard', 'Rated for a different kind of wave.', 'Big wing, skims off the ground once'],
+  fridge:       ['Fridge', 'Still has a lunch in it.', 'Takes three hits. F drops it: up you go'],
   balloons:     ['Party balloons', 'Somebody is having a worse birthday.', 'Lift the whole plane, all the time'],
-  leafBlower:   ['Leaf blower', 'Next door is looking for this.', 'F for a blast, until the battery goes'],
-  trolley:      ['Shopping trolley', 'One wheel has its own plans.', 'Lands on its wheels and speeds up, twice'],
-  hangGlider:   ['Hang glider', 'Somebody will want this back.', 'An actual wing, more or less'],
-  snowplough:   ['Snowplough', 'The council has not noticed yet.', 'On the nose, smashes three things'],
-  bouncyCastle: ['Bouncy castle', 'Booked until four.', 'Three enormous bounces'],
-  fireworks:    ['Box of fireworks', 'Light one. Not all of them.', 'F lights all of them. Clears the sky'],
-  realWing:     ['Real aeroplane wing', 'Do not ask.', 'Twice the wing of anything else'],
-  jetEngine:    ['Jet engine', 'Fell off something.', 'F for four seconds of jet'],
-  discoBall:    ['Disco ball', 'It still turns.', 'Takes four hits. Birds do no damage'],
+  leafBlower:   ['Leaf blower', 'Next door is looking for this.', 'Pushes a bit. F for a proper blast'],
+  trolley:      ['Shopping trolley', 'One wheel has its own plans.', 'Lands on its wheels and shoots off, twice'],
+  hangGlider:   ['Hang glider', 'Somebody will want this back.', 'Huge wing, and every flap lifts more'],
+  snowplough:   ['Snowplough', 'The council has not noticed yet.', 'On the nose, smashes five things'],
+  bouncyCastle: ['Bouncy castle', 'Booked until four.', 'Four enormous bounces'],
+  fireworks:    ['Box of fireworks', 'Light one. Not all of them.', 'F lights the lot. Clears the sky, big shove'],
+  realWing:     ['Real aeroplane wing', 'Do not ask.', 'The biggest wing there is, by miles'],
+  jetEngine:    ['Jet engine', 'Fell off something.', 'F for five seconds of jet'],
+  discoBall:    ['Disco ball', 'It still turns.', 'Takes five hits. Birds do no damage'],
   alienThing:   ['No idea', 'It hums when you are sad.', 'Floats, and pushes, and never stops'],
   bathtub: ['Bathtub', 'Previously enjoyed.', 'Heavy, solid, takes two hits'],
   couch: ['Couch', 'There is a coin in it somewhere.', 'Light and draughty. Springs bounce you once'],
   wardrobe: ['Wardrobe', 'Not empty.', 'The doors lift a little. Takes one hit'],
   rowboat: ['Rowing boat', 'Half the job is done.', 'Slippery. Skips off water, over and over'],
-  portaloo: ['Portaloo', 'It was occupied.', 'Tough and tall. Takes three hits'],
-  skipBin: ['Builder\'s skip', 'Full price, half full.', 'Very heavy. Takes eight hits'],
-  hotTub: ['Hot tub', 'Seats four. Finally.', 'Wings never ice up'],
-  iceCreamVan: ['Ice-cream van', 'The song will not turn off.', 'Money you catch counts double'],
-  submarine: ['Submarine', 'Wrong direction.', 'Slides through the air, takes five hits'],
-  fuselage: ['Actual aeroplane', 'Where did you get this.', 'Light, slippery, tough. An actual plane'],
+  portaloo: ['Portaloo', 'It was occupied.', 'Tough and tall. Takes four hits'],
+  skipBin: ['Builder\'s skip', 'Full price, half full.', 'Very heavy. Takes nine hits'],
+  hotTub: ['Hot tub', 'Seats four. Finally.', 'No ice. Warm crew, so flaps come quicker'],
+  iceCreamVan: ['Ice-cream van', 'The song will not turn off.', 'Money counts triple. Engine still runs'],
+  submarine: ['Submarine', 'Wrong direction.', 'Slides through the air, takes six hits'],
+  fuselage: ['Actual aeroplane', 'Where did you get this.', 'Has its own wings. Tough. An actual plane'],
   woodProp: ['Wooden fan', 'Five blades, four matching.', 'Turns pedalling into push'],
   bikeWheel: ['Bike wheel', 'The cards make it faster.', 'Weak, but weighs nothing'],
-  ceilingFan: ['Ceiling fan', 'Has a light in it.', 'A bit more push than the wooden one'],
+  ceilingFan: ['Ceiling fan', 'Has a light in it.', 'Half as much push again as the wooden one'],
   lawnmower: ['Lawnmower', 'Mind your feet.', 'Petrol: pushes by itself for a while'],
-  washingMachine: ['Washing machine', 'On spin.', 'Lots of push. Lots of machine'],
+  washingMachine: ['Washing machine', 'On spin.', 'Twice the push. Lots of machine'],
   realProp: ['Real propeller', 'From a museum. Near a museum.', 'Far more push than anything else'],
   plankTail: ['Plank tail', 'Somebody painted it, at least.', 'Steers fine'],
   brooms: ['Brooms', 'Sweeps as it goes.', 'Light. Steers badly'],
-  ironingTail: ['Tiny ironing board', 'For tiny shirts.', 'Steers a bit better'],
-  sharkFin: ['Rubber shark tail', 'The rest is still at sea.', 'Steers well'],
-  tennis: ['Tennis rackets', 'Full of holes.', 'Quick and light'],
-  realTail: ['Real tail', 'It has a serial number. Had.', 'Steers like an aeroplane']
+  ironingTail: ['Tiny ironing board', 'For tiny shirts.', 'Steers better, lifts a bit'],
+  sharkFin: ['Rubber shark tail', 'The rest is still at sea.', 'Steers well, lifts, takes two hits'],
+  tennis: ['Tennis rackets', 'Full of holes.', 'Steers well. Flaps come quicker'],
+  realTail: ['Real tail', 'It has a serial number. Had.', 'Steers like an aeroplane, lifts like one too']
 };
 const GADGET = [null, 'jet', 'blower', 'bang', 'fridge'], GADGET_NAME = ['', 'jet engine', 'leaf blower', 'fireworks', 'drop the fridge'];
 
@@ -403,43 +403,43 @@ const SCRAP = {
   deskFan:      { fits: 'body', area: 0,    drag: 0.001, kg: 4,  push: 45, hits: 0 },
   mattress:     { fits: 'body', area: 0,    drag: 0.006, kg: 8,  push: 0,  hits: 1, bounce: 1, up: 11 },
   // from = best distance that puts it in the pile
-  flamingo:     { from: 150,  fits: 'body', area: 0.05, drag: 0.003, kg: 1,  push: 0,  hits: 1, bounce: 2, up: 5.5 },
-  surfboard:    { from: 300,  fits: 'wing', area: 0.27, drag: 0.001, kg: 10, push: 0,  hits: 0, rare: true, bounce: 1, up: 6.5 },
-  fridge:       { from: 500,  fits: 'body', area: 0,    drag: 0.008, kg: 35, push: 0,  hits: 2, heavy: true, use: 'fridge' },
-  balloons:     { from: 800,  fits: 'body', area: 0,    drag: 0.003, kg: 1,  push: 0,  hits: 0, rare: true, float: 480 },
-  leafBlower:   { from: 1200,  fits: 'body', area: 0,    drag: 0.001, kg: 6,  push: 22, hits: 0, rare: true, use: 'blower' },
-  trolley:      { from: 1700, fits: 'body', area: 0,    drag: 0.006, kg: 14, push: 0,  hits: 1, rare: true, bounce: 2, up: 7, roll: 7 },
-  hangGlider:   { from: 2300, fits: 'wing', area: 0.38, drag: 0.001, kg: 9,  push: 0,  hits: 0, rare: true },
-  snowplough:   { from: 2600, fits: 'body', area: 0,    drag: 0.004, kg: 16, push: 0,  hits: 1, rare: true },
-  bouncyCastle: { from: 2900, fits: 'body', area: 0,    drag: 0.012, kg: 12, push: 0,  hits: 1, legend: true, bounce: 3, up: 13 },
+  flamingo:     { from: 150,  fits: 'body', area: 0.05, drag: 0.003, kg: 1,  push: 0,  hits: 1, bounce: 2, up: 7, float: 90 },
+  surfboard:    { from: 300,  fits: 'wing', area: 0.33, drag: 0.001, kg: 10, push: 0,  hits: 0, rare: true, bounce: 1, up: 6.5 },
+  fridge:       { from: 500,  fits: 'body', area: 0,    drag: 0.008, kg: 35, push: 0,  hits: 3, heavy: true, use: 'fridge' },
+  balloons:     { from: 800,  fits: 'body', area: 0,    drag: 0.003, kg: 1,  push: 0,  hits: 0, rare: true, float: 620 },
+  leafBlower:   { from: 1200,  fits: 'body', area: 0,    drag: 0.001, kg: 6,  push: 35, hits: 0, rare: true, use: 'blower' },
+  trolley:      { from: 1700, fits: 'body', area: 0,    drag: 0.006, kg: 14, push: 0,  hits: 1, rare: true, bounce: 2, up: 7, roll: 11 },
+  hangGlider:   { from: 2300, fits: 'wing', area: 0.46, drag: 0.001, kg: 9,  push: 0,  hits: 0, rare: true, flap: 0.25 },
+  snowplough:   { from: 2600, fits: 'body', area: 0,    drag: 0.004, kg: 16, push: 0,  hits: 2, rare: true },
+  bouncyCastle: { from: 2900, fits: 'body', area: 0,    drag: 0.012, kg: 12, push: 0,  hits: 1, legend: true, bounce: 4, up: 15 },
   fireworks:    { from: 3600, fits: 'body', area: 0,    drag: 0.002, kg: 5,  push: 0,  hits: 0, legend: true, use: 'bang' },
-  realWing:     { from: 4300, fits: 'wing', area: 0.50, drag: 0.001, kg: 12, push: 0,  hits: 0, legend: true },
+  realWing:     { from: 4300, fits: 'wing', area: 0.68, drag: 0.001, kg: 12, push: 0,  hits: 0, legend: true },
   jetEngine:    { from: 5000, fits: 'body', area: 0,    drag: 0.006, kg: 22, push: 0,  hits: 0, legend: true, use: 'jet' },
-  discoBall:    { from: 5400, fits: 'body', area: 0,    drag: 0.004, kg: 6,  push: 0,  hits: 4, legend: true },
-  alienThing:   { from: 6000, fits: 'body', area: 0,    drag: 0,     kg: 3,  push: 90, hits: 0, legend: true, float: 700 },
+  discoBall:    { from: 5400, fits: 'body', area: 0,    drag: 0.004, kg: 6,  push: 0,  hits: 5, legend: true },
+  alienThing:   { from: 6000, fits: 'body', area: 0,    drag: 0,     kg: 3,  push: 130, hits: 0, legend: true, float: 900 },
   // The airframe: one body, one engine, one tail. prop = how much of the pedalling becomes push, turn = how well it steers
   bathtub:      { fits: 'hull', area: 0,    drag: 0.026, kg: 44,  push: 0, hits: 2 },
   couch:        { fits: 'hull', area: 0,    drag: 0.044, kg: 32,  push: 0, hits: 1, bounce: 1, up: 8 },
   wardrobe:     { fits: 'hull', area: 0.10, drag: 0.040, kg: 44,  push: 0, hits: 1 },
-  rowboat:      { from: 400,  fits: 'hull', area: 0.03, drag: 0.018, kg: 40,  push: 0, hits: 2, bounce: 6, up: 6, wet: true },
-  portaloo:     { from: 950,  fits: 'hull', area: 0,    drag: 0.032, kg: 42,  push: 0, hits: 3 },
-  skipBin:      { from: 1500, fits: 'hull', area: 0,    drag: 0.040, kg: 84, push: 0, hits: 8, rare: true },
-  hotTub:       { from: 3200, fits: 'hull', area: 0,    drag: 0.030, kg: 66,  push: 0, hits: 4, rare: true, warm: true },
-  iceCreamVan:  { from: 2100, fits: 'hull', area: 0,    drag: 0.028, kg: 60,  push: 0, hits: 3, rare: true, cash: 2 },
-  submarine:    { from: 4500, fits: 'hull', area: 0.05, drag: 0.004, kg: 46,  push: 0, hits: 5, legend: true },
-  fuselage:     { from: 5800, fits: 'hull', area: 0.14, drag: 0.004, kg: 36,  push: 0, hits: 4, legend: true },
+  rowboat:      { from: 400,  fits: 'hull', area: 0.08, drag: 0.018, kg: 40,  push: 0, hits: 2, bounce: 6, up: 6, wet: true },
+  portaloo:     { from: 950,  fits: 'hull', area: 0,    drag: 0.026, kg: 42,  push: 0, hits: 4 },
+  skipBin:      { from: 1500, fits: 'hull', area: 0,    drag: 0.034, kg: 68, push: 0, hits: 9, rare: true },
+  hotTub:       { from: 3200, fits: 'hull', area: 0,    drag: 0.02, kg: 66,  push: 0, hits: 4, rare: true, warm: true, food: 8 },
+  iceCreamVan:  { from: 2100, fits: 'hull', area: 0,    drag: 0.028, kg: 60,  push: 40, hits: 3, rare: true, cash: 3 },
+  submarine:    { from: 4500, fits: 'hull', area: 0.05, drag: 0, kg: 46,  push: 0, hits: 6, legend: true },
+  fuselage:     { from: 5800, fits: 'hull', area: 0.3, drag: 0.004, kg: 36,  push: 0, hits: 5, legend: true },
   woodProp:       { fits: 'engine', area: 0, drag: 0, kg: 8,  push: 0,  hits: 0, prop: 1 },
   bikeWheel:      { fits: 'engine', area: 0, drag: -0.003, kg: 3, push: 0, hits: 0, prop: .84 },
-  ceilingFan:     { from: 700,  fits: 'engine', area: 0, drag: 0, kg: 9, push: 0,  hits: 0, prop: 1.3 },
-  lawnmower:      { from: 1300, fits: 'engine', area: 0, drag: .004, kg: 18, push: 75, hits: 0, prop: .95, rare: true },
-  washingMachine: { from: 2700, fits: 'engine', area: 0, drag: .003, kg: 30, push: 0,  hits: 1, prop: 1.75, rare: true },
-  realProp:       { from: 4700, fits: 'engine', area: 0, drag: 0, kg: 20, push: 0,  hits: 0, prop: 2.05, legend: true },
+  ceilingFan:     { from: 700,  fits: 'engine', area: 0, drag: 0, kg: 9, push: 0,  hits: 0, prop: 1.45 },
+  lawnmower:      { from: 1300, fits: 'engine', area: 0, drag: .004, kg: 18, push: 110, hits: 0, prop: .95, rare: true },
+  washingMachine: { from: 2700, fits: 'engine', area: 0, drag: .003, kg: 30, push: 0,  hits: 1, prop: 2, rare: true },
+  realProp:       { from: 4700, fits: 'engine', area: 0, drag: 0, kg: 20, push: 0,  hits: 0, prop: 2.6, legend: true },
   plankTail:    { fits: 'tail', area: 0.02, drag: 0.001, kg: 6, push: 0, hits: 0, turn: 1 },
   brooms:       { fits: 'tail', area: 0,    drag: 0.002, kg: 3, push: 0, hits: 0, turn: .8 },
-  ironingTail:  { from: 850,  fits: 'tail', area: 0.03, drag: 0.001, kg: 6, push: 0, hits: 0, turn: 1.12 },
-  sharkFin:     { from: 1900, fits: 'tail', area: 0.02, drag: 0,     kg: 9, push: 0, hits: 1, turn: 1.25, rare: true },
-  tennis:       { from: 3000, fits: 'tail', area: 0,    drag: -0.004, kg: 2, push: 0, hits: 0, turn: 1.3, rare: true },
-  realTail:     { from: 5100, fits: 'tail', area: 0.06, drag: -0.004, kg: 7, push: 0, hits: 0, turn: 1.5, legend: true }
+  ironingTail:  { from: 850,  fits: 'tail', area: 0.06, drag: 0.001, kg: 6, push: 0, hits: 0, turn: 1.12 },
+  sharkFin:     { from: 1900, fits: 'tail', area: 0.05, drag: 0,     kg: 9, push: 0, hits: 2, turn: 1.25, rare: true },
+  tennis:       { from: 3000, fits: 'tail', area: 0.04,    drag: -0.004, kg: 2, push: 0, hits: 0, turn: 1.3, rare: true, food: 6 },
+  realTail:     { from: 5100, fits: 'tail', area: 0.14, drag: -0.004, kg: 7, push: 0, hits: 0, turn: 1.5, legend: true }
 };
 // Slots: L1 L2 (left wing), R1 R2 (right wing), nose, roof, belly, tail; the Extra Bits upgrade adds L3 R3, mast, tow
 // Two of the same part fuse: lvl 1, 2 (Double), 3 (Triple)
@@ -470,7 +470,7 @@ function newRun(lv, parts, rand = Math.random) {
   const s = { t: 0, x: 0, y: 40, z: 0, vx: v * Math.cos(a), vy: v * Math.sin(a), vz: 0,
     pitch: a, bank: 0, bankPull: 0, power: 0.6, lastPedal: 0, stamina: 100, flapWait: 0,
     junk: 12, throwWait: 0, kick: KICK[lv.catapult || 0], tune: 1 + .15 * (lv.stripes || 0), tight: 0, wind: 0, fuel: FUEL[lv.rocket], burning: false,
-    boost: 0, bk: 0, blowerWait: 0, jet: 4, charge: 14 + 14 * (lv.battery || 0), ice: 0, heat: 0, flat: false, burnt: false, groove: 0, tapT: -9, tapGap: 0, sprint: 0, rest: 0, puffed: 0, rolling: 0, rollWait: 0, patches: lv.frame >= 4 ? 3 : 2, patch: 0, spare: lv.spare || 0, skids: lv.frame >= 7 ? 3 : lv.frame >= 5 ? 2 : lv.frame >= 3 ? 1 : 0, dropped: null, bat: 0, wz: 0, wo: 0, wh: 0, wl: 0,      // the wing walker: how far along, seconds left on the rope, hanging on, which way the plane leans without them
+    boost: 0, bk: 0, blowerWait: 0, jet: 5, charge: 14 + 14 * (lv.battery || 0), ice: 0, heat: 0, flat: false, burnt: false, groove: 0, tapT: -9, tapGap: 0, sprint: 0, rest: 0, puffed: 0, rolling: 0, rollWait: 0, patches: lv.frame >= 4 ? 3 : 2, patch: 0, spare: lv.spare || 0, skids: lv.frame >= 7 ? 3 : lv.frame >= 5 ? 2 : lv.frame >= 3 ? 1 : 0, dropped: null, bat: 0, wz: 0, wo: 0, wh: 0, wl: 0,      // the wing walker: how far along, seconds left on the rope, hanging on, which way the plane leans without them
     hp: 1 + lv.frame + list.reduce((n, p) => n + Math.round(SCRAP[p.kind].hits * FUSE[p.lvl || 1]), 0),
     parts: list, broken: false, landed: false };
   weigh(s);
@@ -502,8 +502,8 @@ function gadget(s, want) {
   const g = ready(s, want); if (g) s.bk = GADGET.indexOf(g);
   if (g === 'jet') { s.boost = s.jet; s.jet = 0; s.boosting = 1300 * FUSE[s.parts.find(p => p.kind === 'jetEngine').lvl || 1]; }
   if (g === 'blower') { s.boost = 1.2; s.blowerWait = 14; s.boosting = 380 * FUSE[s.parts.find(p => p.kind === 'leafBlower').lvl || 1]; }
-  if (g === 'bang') { s.boost = 1.2; s.boosting = 900; s.vy += 3; s.parts.splice(s.parts.findIndex(p => p.kind === 'fireworks'), 1); weigh(s); }
-  if (g === 'fridge') { s.dropped = s.parts.splice(s.parts.findIndex(p => p.kind === 'fridge'), 1)[0]; weigh(s); s.vy += 10; }
+  if (g === 'bang') { s.boost = 2; s.boosting = 1300; s.vy += 5; s.parts.splice(s.parts.findIndex(p => p.kind === 'fireworks'), 1); weigh(s); }
+  if (g === 'fridge') { s.dropped = s.parts.splice(s.parts.findIndex(p => p.kind === 'fridge'), 1)[0]; weigh(s); s.vy += 13; }
   return g;
 }
 
@@ -763,16 +763,18 @@ function checkVotes() {
 // ---- building
 const unlocked = (k, best) => (SCRAP[k].from || 0) <= best;
 function rollPile() {
-  const kinds = Object.keys(SCRAP).filter(k => unlocked(k, H.best)), d = H.lv.dumpster, weight = k => SCRAP[k].legend ? .7 + .8 * d : SCRAP[k].rare ? 1 + d : 3;
+  const kinds = Object.keys(SCRAP).filter(k => unlocked(k, H.best)), d = H.lv.dumpster, weight = k => SCRAP[k].legend ? 1.4 + .8 * d : SCRAP[k].rare ? 1.8 + d : SCRAP[k].from ? 3 : 3 * Math.max(.3, 1 - H.best / 3000);      // the starter rubbish thins out as you get further
   const draw = list => {
     let r = rnd(list.reduce((n, k) => n + weight(k), 0));
     return list.find(k => (r -= weight(k)) < 0) || list[0];
   };
   const of = f => kinds.filter(k => SCRAP[k].fits === f), good = kinds.filter(k => (SCRAP[k].rare || SCRAP[k].legend) && !isMount(k)), loose = [...of('wing'), ...of('body')];
   // enough to make something that resembles a plane, then whatever fell in the skip. New finds are always in the next pile.
-  const out = [draw(of('hull')), draw(of('engine')), draw(of('tail')), draw(of('wing')), draw(of('wing')), draw(of('body')), ...H.fresh.filter(k => kinds.includes(k))];
+  const out = [draw(of('hull')), draw(of('engine')), draw(of('tail')), draw(of('wing')), draw(of('wing')), draw(of('body')), ...H.fresh.filter(k => kinds.includes(k)).flatMap(k => SCRAP[k].fits === 'wing' ? [k, k] : [k])];      // wings turn up in pairs
+  const best = f => of(f).filter(k => SCRAP[k].from).sort((a, b) => SCRAP[b].from - SCRAP[a].from).slice(0, 3), sure = (f, n) => { const l = best(f); if (l.length) { const k = l[Math.floor(rnd(l.length))]; for (let i = 0; i < n; i++) out.push(k); } };
+  sure('wing', 2); sure('body', 1); sure(pick(['hull', 'engine', 'tail']), 1);      // and some of what you have earned is always in there
   if (d >= 1) out.push(draw(of('hull'))); if (d >= 2) out.push(draw(of('engine'))); if (d >= 3 && good.length) out.push(draw(good));
-  while (out.length < 11 + 2 * d) out.push(draw(loose));
+  while (out.length < 12 + 2 * d) out.push(draw(loose));
   H.fresh = []; save();
   return out.sort(() => Math.random() - 0.5);
 }
@@ -1062,7 +1064,7 @@ function takeHit(F, s, side, m) {
   event('hit', { ...m, side, hp: s.hp, broken: s.broken, spared: !!s.spared, ids: had.filter(i => !s.parts.some(p => p.id === i)) });
   s.spared = false;
 }
-const RAM = { trafficCone: 1, snowplough: 3 };                   // how many things each smashes from the nose
+const RAM = { trafficCone: 1, snowplough: 5 };                   // how many things each smashes from the nose
 // Junk Cannon level 3: throw at where the nearest thing in front of the barrel is going to be
 function seek(F, from, dir) {
   let best = null, near = 110; const q = {}, t = F.s.t;
@@ -1104,7 +1106,7 @@ function castHook(F, s, h) {
   F.hookT = s.t + 3; let best = null, top = .965; const q = {}, see = (x, y, z, it) => { const a = x - s.x + 1.6, b = y - s.y - 1.2, c = z - s.z, d = Math.hypot(a, b, c), k = (a * h.d[0] + b * h.d[1] + c * h.d[2]) / d; if (d < 75 && k > top) { top = k; best = it; } };
   for (const c of F.cash) see(c.x, c.y, c.z, { c }); for (const o of F.obs) { const f = FOES[o.kind]; if (o.done || o.ghost || f.solid || f.swat || f.post || f.bolt || f.wave || f.tall || f.soak) continue; foePos(o, s.t, q); see(q.x, q.y, q.z, { o }); }
   if (!best) { event('hooked', { p: h.by, d: h.d }); return; }
-  if (best.c) { const c = best.c, v = c.v * (s.parts.some(p => SCRAP[p.kind].cash) ? 2 : 1); F.cash = F.cash.filter(k => k !== c); F.money += v; event('hooked', { p: h.by, c: c.id, v }); }
+  if (best.c) { const c = best.c, v = c.v * Math.max(1, ...s.parts.map(p => SCRAP[p.kind].cash || 1)); F.cash = F.cash.filter(k => k !== c); F.money += v; event('hooked', { p: h.by, c: c.id, v }); }
   else { best.o.done = true; s.junk++; F.caught.push(best.o.kind); event('hooked', { p: h.by, id: best.o.id }); }
 }
 function flightTick(dt) {
@@ -1223,7 +1225,7 @@ function flightTick(dt) {
   F.obs = F.obs.filter(o => foePos(o, s.t, q).x > s.x - 40);
   F.shots = F.shots.filter(h => !h.dead && s.t - h.t0 < 4);
   F.cash = F.cash.filter(c => {
-    if (Math.hypot(c.x - s.x, c.y - s.y, c.z - s.z) < [5, 9, 14, 24][H.lv.magnet || 0]) { const v = c.v * (s.parts.some(p => SCRAP[p.kind].cash) ? 2 : 1); F.money += v; event('got', { id: c.id, v }); return false; }
+    if (Math.hypot(c.x - s.x, c.y - s.y, c.z - s.z) < [5, 9, 14, 24][H.lv.magnet || 0]) { const v = c.v * Math.max(1, ...s.parts.map(p => SCRAP[p.kind].cash || 1)); F.money += v; event('got', { id: c.id, v }); return false; }
     return c.x > s.x - 40;
   });
   if (s.landed && !F.bounced) {
@@ -3851,7 +3853,7 @@ function tools(v) {
   add('hook', 'Right', hk > 0 ? 1 - hk / 3 : 1, hk > 0 ? sec(hk) : 'Ready', hk > 0 ? W : G, hk > 0);
   if (has('leafBlower')) kind === 'blower' ? add('blower', 'F', v.boost / 1.2, sec(v.boost), Y) : v.bat <= 0 ? add('blower', 'F', 0, 'Flat', W, true) : v.bw > 0 ? add('blower', 'F', 1 - v.bw / 14, sec(v.bw), W, true) : add('blower', 'F', 1, 'Ready', G);
   if (L.rocket) v.fuel > 0 ? add('rocket', 'R', v.fuel / FUEL[L.rocket], sec(v.fuel), v.burning ? Y : G) : add('rocket', 'R', 0, 'Spent', W, true);
-  if (has('jetEngine')) kind === 'jet' ? add('jet', '1', v.boost / 4, sec(v.boost), Y) : v.jt > 0 ? add('jet', '1', 1, sec(v.jt), G) : add('jet', '1', 0, 'Spent', W, true);
+  if (has('jetEngine')) kind === 'jet' ? add('jet', '1', v.boost / 5, sec(v.boost), Y) : v.jt > 0 ? add('jet', '1', 1, sec(v.jt), G) : add('jet', '1', 0, 'Spent', W, true);
   if (has('fireworks')) add('bang', '2', 1, 'Ready', G); if (has('fridge')) add('fridge', '3', 1, 'Ready', G);
   if (L.horn) { const T = L.horn >= 3 ? 4 : 10; v.horn > 0 ? add('horn', 'H', 1 - v.horn / T, sec(v.horn), W, true) : add('horn', 'H', 1, 'Ready', G); }
   const key = list.map(o => o.k + Math.round(o.f * 50) + o.t + o.col).join(); if (shown.tools === key) return; shown.tools = key;
