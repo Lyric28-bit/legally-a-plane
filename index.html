@@ -116,7 +116,7 @@
 import * as THREE from 'three';
 
 // ============================================================ SETTINGS
-const VERSION = '1.3';
+const VERSION = '1.4';
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const SAVE_KEY = DEBUG ? 'legally-a-plane-debug' : 'legally-a-plane-v1';
 const STAGE = 700, FINISH = 7000, YARD = 37, DT = 1 / 60;
@@ -210,7 +210,13 @@ const FEATS = {         // name, how
   pizza:   ['Still warm', 'Get a pizza box to the Ocean'],
   cliff:   ['Not the ramp', 'Walk off the cliff'],
   bonk:    ['Workplace incident', 'Hit a colleague with something'],
-  full:    ['Carpool', 'Fly with four people']
+  full:    ['Carpool', 'Fly with four people'],
+  mud:     ['Hog wild', 'Win the mud pit'],
+  tower:   ['Complaint received', 'Climb the tower out the back'],
+  flush:   ['Flushed with success', 'Land in the paddling pool'],
+  gnome:   ['Gnome control', 'Score 15 in one round of gnomes'],
+  gold:    ['Cleaned out', 'Find every dollar in the mine'],
+  door:    ['Nobody was told', 'Find who lives behind the mine']
 };
 const LORE = {          // name, joke, what it actually does
   ironingBoard: ['Ironing board', 'Finally, something flat.', 'A good solid wing'],
@@ -666,6 +672,7 @@ function handleInput(playerId, m) {
     case 'look': p.look = [num(m.yaw), num(m.pitch)]; break;
     case 'wear': p.wear = cleanWear(m.w && typeof m.w === 'object' ? m.w : {}); sendLobby(); break;
     case 'vote': castVote(p, m.u); break;
+    case 'mini': MINI.input(p, m); break;
     case 'build': buildAction(p, m); break;
     case 'key': flightKey(p, m); break;
     case 'toss':
@@ -1126,7 +1133,7 @@ function toGarage() {
 }
 function hostTick(dt) {
   if (!H.on || H.paused) return;
-  H.phaseT += dt;
+  H.phaseT += dt; MINI.tick(dt);
   if (H.phase === 'build') buildTick(dt);
   else if (H.phase === 'launch') { if (H.phaseT >= 3 + rollTime(H.lv)) { setPhase('flight'); sendLobby(); } }
   else if (H.phase === 'flight') flightTick(dt);
@@ -1634,6 +1641,9 @@ const WEAR = {
     ['piano', 'Small piano', 'piano', g => { g.box(.5, .42, .8, INK, -.05, 1.46, 0); g.box(.22, .06, .78, INK, .28, 1.4, 0); g.box(.17, .03, .72, WHITE, .29, 1.44, 0); for (let i = 0; i < 7; i++) if (i !== 2) g.box(.1, .03, .04, INK, .25, 1.46, -.3 + i * .1); g.box(.03, .14, .3, WHITE, .22, 1.58, 0, 0, 0, .2); }],
     ['door', 'Too much door', 'tpl', g => { g.box(.62, .06, 1.15, 0x2f7d45, 0, 1.31, 0, .05); for (const z of [.28, -.28]) g.box(.44, .02, .42, 0x246338, 0, 1.345 - z * .05, z, .05); g.ball(.05, 0xe0ac2f, .22, 1.35, .48); }],
     ['tall', 'Stretched top hat', 'hole', g => { g.cyl(.5, .5, .04, INK, 0, 1.18, 0, 0, 0, 0, 16); let x = 0; for (let i = 0; i < 6; i++) { x = Math.sin(i * .75) * .12; g.cyl(.29 - i * .018, .31 - i * .018, .26, i ? INK : 0xb3271f, x, 1.32 + i * .24, 0, 0, 0, -Math.cos(i * .75) * .3, 14); } }],
+    ['gnome', 'Gnome', 'gnome', g => { g.cyl(0, .4, .85, 0xd8322a, 0, 1.5, 0, 0, 0, .1, 14); g.cyl(.4, .41, .05, 0xb3271f, .04, 1.09, 0, 0, 0, .1, 14); }],
+    ['miner', 'Miner', 'gold', g => { dome(g, .4, 0xffc91f, 1.45, 0, .95); g.cyl(.46, .46, .035, 0xe0a010, .04, 1.0, 0, 0, 0, .05, 16); g.box(.5, .05, .08, 0xe0a010, 0, 1.35, 0); g.cyl(.1, .1, .12, STEEL, .37, 1.2, 0, 0, 0, -1.4, 12); g.cyl(.08, .08, .03, 0xfff6c0, .435, 1.21, 0, 0, 0, -1.4, 12); }],
+    ['tiny', 'Tiny hat', 'door', g => { g.cyl(.2, .2, .03, INK, -.02, 1.28, .06, .2, 0, 0, 14); g.cyl(.13, .12, .24, INK, -.02, 1.4, .085, .2, 0, 0, 14); g.cyl(.126, .126, .05, 0xd8322a, -.02, 1.32, .07, .2, 0, 0, 14); }],
     ['crown', 'Crown', 'rich', g => { g.cyl(.36, .33, .2, 0xffc91f, 0, 1.24, 0, 0, 0, 0, 14); for (const [i, [x, , z]] of ringOf(7, .33, 0).entries()) { g.cyl(0, .09, .22, 0xffc91f, x, 1.43, z, 0, 0, 0, 5); g.ball(.04, [0xd8322a, 0x37a7ff, 0x35b06a][i % 3], x * 1.1, 1.25, z * 1.1); g.ball(.035, WHITE, x, 1.55, z); } }],
     ['comet', 'Comet', 'won', g => { g.rock(.34, 0x5b4a44, 0, 1.45, 0, 1, .9, 1, 1); for (let i = 0; i < 9; i++) { const a = i * .7; g.cyl(0, .13 - i * .005, .5 + (i % 3) * .22, [0xffe48a, 0xff9a2b, 0xff5a1f][i % 3], -.42 - (i % 3) * .1, 1.5 + Math.sin(a) * .2, Math.cos(a) * .2, 0, 0, Math.PI / 2 - .25); } for (const [x, y, z] of [[.24, 1.55, .15], [.2, 1.35, -.2]]) g.ball(.07, 0xffb347, x, y, z); }]]],
   hair: ['Hair', [['none', 'Bald'],
@@ -1653,6 +1663,7 @@ const WEAR = {
     ['stubble', 'Full beard', 0, g => { curls(g, HAIRC.brown, [...ringOf(9, .34, .74, -1.25, 1.25), ...ringOf(7, .33, .62, -1, 1), ...ringOf(5, .28, .52, -.7, .7)], .1); }],
     ['handle', 'Out of town', 'far1', g => { for (const z of [1, -1]) { g.bar(.38, .8, z * .02, .39, .76, z * .2, .045, HAIRC.black, 7); g.bar(.39, .76, z * .2, .35, .84, z * .34, .03, HAIRC.black, 7); g.ball(.035, HAIRC.black, .33, .88, z * .33); } }],
     ['double', 'Double moustache', 'dbl', g => { for (const y of [.8, .68]) for (const z of [1, -1]) g.ball(.1, HAIRC.ginger, .37, y, z * .1, .5, .42, 1.25); }],
+    ['gnomeb', 'Garden beard', 'gnome', g => { g.ball(.24, WHITE, .3, .68, 0, .6, 1, 1.15, 12); g.cyl(.2, .01, .34, WHITE, .34, .46, 0, 0, 0, .15, 10); for (const z of [1, -1]) g.ball(.1, 0xf0ece0, .42, .8, z * .1, .5, .5, 1.1); g.smooth(.07, 0xff9a8a, .45, .87, 0); }],
     ['wizard', 'Tidal beard', 'wave', g => { curls(g, 0xdff3ff, [...ringOf(9, .34, .74, -1.2, 1.2)], .1); for (let i = 0; i < 6; i++) g.ball(.2 - i * .027, i % 2 ? 0xffffff : 0xbfe6fb, .36 + Math.sin(i * 1.1) * .04, .64 - i * .105, 0, .6, .8, 1.15); }]]],
   eyes: ['Face', [['none', 'Just a face'],
     ['specs', 'Glasses', 0, g => { for (const z of [.155, -.155]) g.tor(.15, .022, INK, .455, 1, z, 0, Math.PI / 2); g.box(.02, .025, .06, INK, .46, 1.02, 0); for (const z of [.31, -.31]) g.bar(.45, 1.02, z, .05, 1.04, z * 1.18, .015, INK, 5); }],
@@ -1666,12 +1677,15 @@ const WEAR = {
     ['tie', 'Office', 0, g => { shell(g, 0xf2f4f7, .4, .74); shell(g, 0x3a4257, .08, .42, .378); g.box(.03, .26, .09, 0xc22f3a, .378, .57, 0); g.box(.035, .06, .11, 0xa3242e, .38, .7, 0); }, 0xf2f4f7],
     ['dung', 'Dungarees', 0, g => { shell(g, 0x2f62b5, .06, .52, .378); g.box(.04, .24, .36, 0x2f62b5, .365, .62, 0); for (const z of [.13, -.13]) { g.bar(.38, .7, z, -.36, .72, z * .8, .001, 0x2f62b5); g.box(.05, .16, .06, 0x2f62b5, .345, .78, z); g.ball(.028, 0xe0ac2f, .39, .7, z); } g.box(.02, .1, .16, 0x26539c, .39, .6, 0); }],
     ['towel', 'Just the towel', 'bare', g => { shell(g, 0xff9cc2, .12, .6, .39); for (const y of [.2, .52]) g.cyl(.396, .396, .035, WHITE, 0, y, 0, 0, 0, 0, 18); g.ball(.06, 0xff9cc2, .36, .57, .14); }],
+    ['gtie', "The goose's tie", 'tower', g => { g.tor(.366, .025, 0xa3242e, 0, .76, 0, Math.PI / 2); g.box(.05, .08, .13, 0xc22f3a, .375, .74, 0); g.box(.035, .34, .13, 0xd8322a, .375, .54, 0); g.box(.035, .1, .1, 0xd8322a, .374, .34, 0, .78); }],
+    ['loo', 'Toilet seat', 'flush', g => { g.tor(.47, .075, WHITE, .02, .7, 0, Math.PI / 2, .12); g.cyl(.44, .44, .05, 0xe7eef1, -.52, 1.02, 0, 0, 0, Math.PI / 2 - .25, 18); g.box(.12, .08, .4, STEEL, -.5, .66, 0); }],
     ['cape', 'Cape', 'nohull', g => { for (let i = 0; i < 4; i++) g.box(.05, .24, .56 + i * .1, i % 2 ? 0xc22026 : 0xd8322a, -.4 - i * .06, .72 - i * .19, 0, 0, 0, -.28); g.tor(.365, .035, 0xd8322a, 0, .77, 0, Math.PI / 2); g.ball(.05, 0xffc91f, .37, .77, 0); g.box(.02, .14, .16, 0xffc91f, .365, .55, 0); }],
     ['track', 'Tracksuit', 'sprint', g => { shell(g, 0x7a3fd0, .06, .76, .378); for (const z of [1, -1]) for (const q of [-.05, .05]) g.box(.03, .6, .02, WHITE, q, .48, z * .378); g.box(.02, .36, .03, WHITE, .38, .56, 0); g.cyl(.285, .335, .075, 0xff5a1f, 0, 1.13, 0, 0, 0, 0, 18); }, 0x7a3fd0],
     ['tape', 'Mostly tape', 'patch', g => { for (let i = 0; i < 9; i++) g.tor(.368, .045, i % 3 ? TAPE : 0xaab4bd, 0, .2 + i * .068, 0, Math.PI / 2 + Math.sin(i * 2.1) * .14, Math.cos(i * 1.7) * .12); g.box(.2, .06, .03, TAPE, .12, .3, .38, 0, 0, .7); }, TAPE],
     ['space', 'Space suit', 'far8', g => { shell(g, 0xf4f6f8, .05, .78, .39); g.tor(.39, .05, 0xff8a1f, 0, .76, 0, Math.PI / 2); g.box(.06, .18, .26, 0x98a4ab, .38, .52, 0); g.ball(.028, 0xd8322a, .42, .56, .07); g.ball(.028, 0x35b06a, .42, .56, -.02); g.box(.2, .5, .5, 0xdfe4e8, -.44, .58, 0); for (const z of [.14, -.14]) g.cyl(.07, .07, .4, 0x37a7ff, -.56, .58, z); }, 0xf4f6f8]]],
   skin: ['Colour', [['none', 'Your own'],
     ['c1', 'Pink', 0, 0xff7fb8], ['c2', 'Lime', 0, 0x9be32b], ['c3', 'Orange', 0, 0xff8a1f], ['c4', 'Teal', 0, 0x1fb5a8], ['c5', 'Off-white', 0, 0xefe9dc], ['c6', 'Coal', 0, 0x3a3a44],
+    ['mud', 'Mud', 'mud', 0x6b4a2c, g => { for (let i = 0; i < 22; i++) { const a = i * 2.4, y = .2 + (i * .29) % .7; g.ball(.12, i % 3 ? 0x5c3f25 : 0x7c5836, Math.cos(a) * .33, y, Math.sin(a) * .33, 1, 1.15, 1, 7); } }],
     ['cow', 'Cow', 'n10', 0xf7f5ee, g => spots(g, [[.9, .5, .15], [2.4, .7, .17], [3.6, .4, .16], [5, .62, .17], [2, 1.12, .12], [4.4, 1.14, .13], [1.4, .85, .09]], INK)],
     ['melon', 'Melon', 'n20', 0x3aa845, g => { for (let i = 0; i < 9; i++) { const a = .35 + i * .698; g.box(.02, .55, .07, 0x1d6b2a, Math.cos(a) * .358, .64, Math.sin(a) * .358, 0, -a); } }],
     ['gold', 'Solid gold', 'won', 0xffc21a, g => spots(g, [[.5, .5, .04], [1.9, .8, .05], [4.2, .55, .05], [5.4, .8, .04]], 0xfff2b0)]]]
@@ -1710,8 +1724,8 @@ class Bean {
     w = cleanWear(w); const key = Object.values(w).join(); if (key === this.worn) return; this.worn = key;
     const skin = wearOf('skin', w.skin), col = skin[3] || this.col, sleeve = wearOf('outfit', w.outfit)[4] || col, hat = wearOf('hat', w.hat);
     this.body.geometry = mesh('bean' + col, g => this.shape(g, col)).geometry; this.arms.forEach(a => { a.geometry = mesh('arm' + sleeve, g => g.cyl(.055, .06, 1, sleeve, 0, .5, 0, 0, 0, 0, 10)).geometry; }); this.hands.forEach(h => { h.geometry = mesh('hand' + col, g => g.smooth(.088, col, 0, 0, 0)).geometry; });
-    this.kit.clear(); if (skin[4]) this.kit.add(mesh('w:skin' + skin[0], skin[4]));
-    for (const k of ['hat', 'hair', 'beard', 'eyes', 'outfit']) { const it = wearOf(k, w[k]); if (it[3] && !(k === 'hair' && hat[3] && TALL.includes(it[0]))) this.kit.add(mesh('w:' + k + it[0], it[3])); }
+    this.kit.clear(); this.hat = null; if (skin[4]) this.kit.add(mesh('w:skin' + skin[0], skin[4]));
+    for (const k of ['hat', 'hair', 'beard', 'eyes', 'outfit']) { const it = wearOf(k, w[k]); if (it[3] && !(k === 'hair' && hat[3] && TALL.includes(it[0]))) { const m = mesh('w:' + k + it[0], it[3]); this.kit.add(m); if (k === 'hat') this.hat = m; } }
     this.tag.position.y = { none: 1.75, goose: 2.25, duck: 2.1, tall: 3, cone: 2.15, comet: 2.1, piano: 2 }[w.hat] || 1.95;
   }
   first(on) { this.body.visible = this.eyes.visible = this.tag.visible = this.kit.visible = !on; this.pup.forEach(p => { p.visible = !on; }); }
@@ -2127,7 +2141,7 @@ const FEAT_KEY = DEBUG ? 'legally-a-plane-feats-debug' : 'legally-a-plane-feats'
 const featBoard = sign(13, 4.5, (g, w, h) => {
   const all = Object.keys(FEATS); g.fillStyle = '#26483c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b97a45'; g.lineWidth = .14; g.strokeRect(.07, .07, w - .14, h - .14);
   put(g, 'Achievements', .35, .6, .46, '#fff'); put(g, 'Each one puts something in the wardrobe', 3.9, .59, .27, '#8fae9f', 'left', 600); put(g, `${got.size} of ${all.length}`, w - .35, .6, .4, '#ffc91f', 'right', 700);
-  all.forEach((k, i) => { const x = .35 + Math.floor(i / 11) * 4.2, y = 1.03 + (i % 11) * .31, on = got.has(k); put(g, FEATS[k][0], x, y, .22, on ? '#ffc91f' : '#8fae9f', 'left', 700, 1.75); put(g, FEATS[k][1], x + 1.83, y, .175, on ? '#fff' : '#8fae9f', 'left', 600, 2.25); if (on) { g.strokeStyle = '#ffc91f'; g.lineWidth = .035; g.beginPath(); g.moveTo(x - .2, y - .08); g.lineTo(x - .14, y - .01); g.lineTo(x - .05, y - .17); g.stroke(); } });
+  all.forEach((k, i) => { const x = .35 + Math.floor(i / 13) * 4.2, y = 1.0 + (i % 13) * .268, on = got.has(k); put(g, FEATS[k][0], x, y, .22, on ? '#ffc91f' : '#8fae9f', 'left', 700, 1.75); put(g, FEATS[k][1], x + 1.83, y, .175, on ? '#fff' : '#8fae9f', 'left', 600, 2.25); if (on) { g.strokeStyle = '#ffc91f'; g.lineWidth = .035; g.beginPath(); g.moveTo(x - .2, y - .08); g.lineTo(x - .14, y - .01); g.lineTo(x - .05, y - .17); g.stroke(); } });
 }, 140); featBoard.material.emissive.setHex(0x9a9a9a);
 yard.add(at(featBoard, -41.5, YARD + 3.0, 38.1, Math.PI), mesh('fbposts', g => { for (const x of [-47.4, -41.5, -35.6]) g.box(.18, 5.2, .18, WOOD, x, YARD + 2.6, 38.3); g.box(13.2, 4.7, .08, WOOD, -41.5, YARD + 3.0, 38.2); }));
 const bankSign = sign(7, .95, (g, w, h, bank = 0) => { g.fillStyle = '#1b1a17'; g.fillRect(0, 0, w, h); put(g, 'Kitty: $' + bank, w / 2, .72, .68, '#ffc91f', 'center'); }, 110);
@@ -2391,6 +2405,7 @@ function gotEvent(m) {
   const v = view(), my = m.p === C.id, sc = C.scraps.find(s => s.id === m.id);
   switch (m.e) {
     case 'say': say(m.text); break;
+    case 'mini': MINI.got(m); break;
     case 'cant': if (my) { SND.nope(); const s = SHOP.find(s => s.u === m.u); if (s) s.no = .5; } break;
     case 'bought': SND.buy(); say(`Bought: ${UPGRADES[m.u].name}`); { const s = SHOP.find(s => s.u === m.u); if (s) { s.hop = 1; burst(s.icon.position.x + .5, YARD + 2.6, s.icon.position.z, 24, [0xffc91f, 0xd8322a, 0x37a7ff], 4, 1, .14); } } break;
     case 'grab': if (my) { SND.pick(); if (sc) { C.joke = { n: LORE[sc.kind][0], j: LORE[sc.kind][1], t: 3.2 }; } } if (sc?.kind === 'flamingo') SND.flamingo(); break;
@@ -2469,6 +2484,515 @@ function view() {
   const a = s[i], b = s[i + 1] || a, k = b === a ? 0 : clamp((t - a.st) / (b.st - a.st), 0, 1);
   VK.forEach((n, j) => { V[n] = j < 10 ? a.d[j] + (b.d[j] - a.d[j]) * k : a.d[j]; }); return V;
 }
+
+// ============================================================ THE BACK YARD (things to do while somebody else is still taping)
+// A mud pit, a mine, a tower of junk, a toilet, some gnomes. The host runs the rules in MINI.tick and MINI.input, every screen draws from MINI.got.
+const MINI_KEY = DEBUG ? 'legally-a-plane-mini-debug' : 'legally-a-plane-mini', MINI_CAP = 30;
+const MINI_AT = { pit: { x: -66.5, z: 13.5, r: 5.7, out: 6.9 }, pig: { x: -59.6, z: 20.9 }, mine: { x: -79, z: 5 }, gnomes: { x: -80, z: 17.6 }, mallet: { x: -75.6, z: 19.4 }, tower: { x: -65, z: 39 }, loo: { x: -79.5, z: 38 }, pipe: { x: -76, z: 41.6 }, door: { x: -86.05, z: 0 }, west: -91.4, south: -5.4, north: 44.4 };
+const MINI_MUD = 0x6b4423, MINI_MUD2 = 0x55351b;
+const MINI_FIND = {      // name, line, how likely
+  gold: ['Gold', '', 24], fool: ["Fool's gold", 'The real stuff has run out until you crash something.', 0],
+  boot: ['A boot', 'Left foot. Still warm.', 10], fossil: ['A fossil', 'It was also waiting for its friends.', 8], lunch: ["Someone's lunch", 'Egg. Sealed in 1987.', 10], rock: ['A smaller rock', 'Well done.', 9],
+  teeth: ['Teeth', 'Count yours.', 7], teapot: ['A teapot', 'Full. Hot. Best not to ask.', 7], fine: ['A parking fine', 'It has your name on it.', 7], water: ['The water main', 'You did not see anything.', 7], mole: ['A mole', 'He was asleep.', 11]
+};
+const MINI_KNOCK = ['"Not today."', '"I said not today."', '"I have a solicitor. He is also small."', '"Is this about the hedge?"', '"Fine. Take the hat. Tell nobody."'];
+const MINI_MOAN = ['"Take a number." There are no numbers.', '"Your complaint has been eaten."', '"Have you tried honking?"', '"That is a matter for the ducks."', '"We close in four minutes. We always close in four minutes."'];
+const MINI_SND = {
+  splat: () => { hiss('lowpass', 1500, 160, .28, .8); tone('sine', 210, 60, .16, .4); }, squelch: () => { hiss('bandpass', 500, 180, .13, .22, 0, 2); tone('sine', 160, 90, .09, .08); }, swing: () => hiss('bandpass', 500, 1600, .12, .22),
+  oink: (d = 0) => { for (let i = 0; i < 3; i++) { tone('sawtooth', 190, 110, .12, .28, d + i * .15, 48); hiss('bandpass', 700, 300, .11, .3, d + i * .15, 2); } }, squeal: () => { tone('sawtooth', 620, 1250, .3, .2, 0, 30); tone('sawtooth', 1250, 480, .4, .2, .28, 34); },
+  pick: () => { tone('triangle', 1650, 1100, .12, .2); hiss('highpass', 2600, 1500, .07, .35); tone('sine', 150, 70, .08, .3); }, crumble: () => { hiss('lowpass', 900, 120, .45, .7); for (let i = 0; i < 5; i++) tone('square', rnd(90, 260), 60, .06, .08, i * .06); },
+  bop: () => { tone('sine', 520, 130, .14, .5); hiss('lowpass', 1200, 300, .07, .5); }, pop: () => tone('sine', 260, 620, .09, .12), flush: () => { hiss('bandpass', 300, 1500, .5, .6, 0, .8); hiss('lowpass', 2200, 150, 1.5, .9, .15); tone('sawtooth', 70, 420, .7, .2); },
+  moo: () => { tone('sawtooth', 150, 105, .9, .25, 0, 6); tone('triangle', 300, 200, .9, .15, 0, 6); }, note: i => { const f = [262, 311, 370, 415, 494, 554][i % 6]; tone('triangle', f, f, .7, .22); tone('triangle', f * 1.06, f * 1.06, .5, .12); }, ding: () => { tone('sine', 1760, 1760, .9, .25); tone('sine', 3520, 3520, .4, .08); },
+  win: () => [523, 523, 784, 1047].forEach((f, i) => tone('square', f, f, .15, .09, i * .1)), sad: () => [392, 370, 349, 262].forEach((f, i) => tone('sawtooth', f, f * .97, .26, .1, i * .24, 7)), tick: () => tone('square', 700, 700, .03, .05), knock: () => { for (let i = 0; i < 2; i++) tone('sine', 420, 260, .06, .35, i * .14); }
+};
+const MINI = {
+  // ---------------------------------------------------------- what this screen knows
+  clock: 0, mode: null, kx: 0, kz: 0, g: false, on: null, run: null, know: {}, pick: null, mud: {}, sw: {}, air: {}, balls: new Map(), finds: [], up: [], splats: [], said: 0, face: 0, wasIn: false, step: 0,
+  s: { score: {}, pigScore: 0, pool: { x: -124, z: 38 }, loo: null, seams: [1, 1, 1, 1, 1, 1], paid: 0, gn: null, hats: {}, rec: { jump: [], loo: [], gnome: [] } },
+  own: { jump: 0, loo: 0 }, pg: { x: MINI_AT.pig.x, z: MINI_AT.pig.z, yaw: 2.4, st: 'home' },
+  // ---------------------------------------------------------- what the host knows
+  h: { live: false, t: 0, ids: '', score: {}, pigScore: 0, pool: { x: -124, z: 38 }, poolT: 0, loo: null, seams: Array.from({ length: 6 }, () => ({ hp: 3, back: 0 })), paid: 0, run: -1, gn: null, hats: {}, knocks: 0, rec: { jump: [], loo: [], gnome: [] }, balls: [], n: 0, pig: null, pigT: 0, aloneT: 0, clockT: 0 },
+  per: new Map(),
+  of(id) { let q = MINI.per.get(id); if (!q) MINI.per.set(id, q = { shove: 0, ball: 0, hits: 0, hitT: -9, by: null, byT: -9, down: -9, dig: 0, was: false, whack: 0 }); return q; },
+  keep() { try { localStorage.setItem(MINI_KEY, JSON.stringify({ rec: MINI.h.rec, own: MINI.own, run: MINI.h.run, paid: MINI.h.paid })); } catch { /* private window */ } },
+  load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(MINI_KEY) || 'null'); if (!d) return;
+      for (const k in MINI.h.rec) if (Array.isArray(d.rec?.[k])) MINI.h.rec[k] = d.rec[k].filter(r => r && num(r.v) > 0).slice(0, 4).map(r => ({ n: cleanName(r.n), v: num(r.v) }));
+      MINI.own.jump = Math.max(0, num(d.own?.jump)); MINI.own.loo = Math.max(0, num(d.own?.loo)); MINI.h.run = num(d.run, -1); MINI.h.paid = clamp(num(d.paid), 0, MINI_CAP);
+    } catch { /* unreadable: no records */ }
+  },
+
+  // ========================================================== THE HOST
+  tell: (k, d = {}) => event('mini', { k, ...d }),
+  sync() {
+    const h = MINI.h, g = h.gn; h.clockT = 0;
+    MINI.tell('all', { c: MINI.clock, s: { score: h.score, pigScore: h.pigScore, pool: h.pool, loo: h.loo, seams: h.seams.map(s => s.back > h.t ? 0 : 1), paid: h.paid, gn: g ? { left: Math.max(0, g.end - h.t), score: g.score } : null, hats: h.hats, rec: h.rec } });
+  },
+  inPit: p => Math.hypot(p.x - MINI_AT.pit.x, p.z - MINI_AT.pit.z) < MINI_AT.pit.out && p.y < YARD + 3.5,
+  tick(dt) {
+    const h = MINI.h, live = H.phase === 'garage' || H.phase === 'build';
+    if (live !== h.live) { h.live = live; Object.assign(h, { score: {}, pigScore: 0, loo: null, gn: null, balls: [], pig: null, aloneT: 0 }); MINI.per.clear(); MINI.sync(); }
+    if (!live) return;
+    h.t += dt; h.clockT += dt; let now = h.clockT > 5;
+    if (h.run !== H.runs) { h.run = H.runs; h.paid = 0; MINI.keep(); now = true; }          // a new trip back to the yard: the mine pays again
+    const ids = H.players.map(p => p.id).join();
+    if (ids !== h.ids) {                                                                    // somebody arrived or left
+      h.ids = ids; const here = id => H.players.some(p => p.id === id); now = true;
+      for (const o of [h.score, h.hats, h.gn?.score || {}]) for (const id in o) if (!here(id)) delete o[id];
+      for (const id of MINI.per.keys()) if (!here(id)) MINI.per.delete(id);
+      if (h.loo && !here(h.loo)) h.loo = null;
+      for (const q of MINI.per.values()) if (q.by && q.by !== 'pig' && !here(q.by)) q.by = null;
+      if (h.pig && !here(h.pig.who)) h.pig.who = null;
+    }
+    // the mud
+    const inside = H.players.filter(MINI.inPit);
+    for (const p of H.players) {
+      const q = MINI.of(p.id), is = inside.includes(p);
+      if (q.was && !is && q.by && h.t - q.byT < 2.4) { const by = q.by; q.by = null; q.hits = 0; MINI.point(by, p, 'out'); }
+      q.was = is;
+    }
+    MINI.pigTick(dt, inside);
+    for (const b of [...h.balls]) {
+      const t = h.t - b.t0, x = b.f[0] + b.v[0] * t, y = b.f[1] + b.v[1] * t - 6 * t * t, z = b.f[2] + b.v[2] * t, gone = () => { h.balls = h.balls.filter(o => o !== b); };
+      const p = H.players.find(o => o.id !== b.by && Math.hypot(o.x - x, o.y + .75 - y, o.z - z) < .85), P = h.pig;
+      if (p) { gone(); const hit = MINI.inPit(p) && MINI.of(p.id).down < h.t ? MINI.knock(p, b.by, b.v[0], b.v[2], 3.2, 1.5) : { p: p.id, v: [0, 0, 0], n: 1 }; MINI.tell('splat', { id: b.id, at: [x, y, z], hit, by: b.by }); if (hit.ko) MINI.point(b.by, p, 'face'); }
+      else if (P && Math.hypot(P.x - x, YARD + 1 - y, P.z - z) < 1.6) { gone(); if (P.st === 'aim' && P.t < .5) P.t += .25; MINI.tell('splat', { id: b.id, at: [x, y, z], pig: true }); }
+      else if (y < YARD - .2 || t > 4) gone();
+    }
+    for (const s of h.seams) if (s.back && s.back <= h.t) { s.back = 0; s.hp = 3; now = true; }
+    if (h.poolT && h.t > h.poolT) { h.poolT = 0; h.pool = { x: MINI_AT.loo.x - Math.round(rnd(30, 60)), z: Math.round(38 + rnd(-10, 10)) }; now = true; }
+    MINI.gnomeTick();
+    if (now) MINI.sync();
+  },
+  knock(o, by, dx, dz, speed, up) {                                  // somebody gets shoved; returns what their screen needs
+    const h = MINI.h, q = MINI.of(o.id), l = Math.hypot(dx, dz) || 1; q.hits = h.t - q.hitT > 5 ? 1 : q.hits + 1; q.hitT = h.t; q.by = by; q.byT = h.t;
+    const ko = q.hits >= 5, v = speed + 1.1 * q.hits, r = { p: o.id, v: ko ? [dx / l * 2, 1.5, dz / l * 2] : [dx / l * v, up, dz / l * v], n: q.hits, ko };
+    if (ko) { q.hits = 0; q.by = null; q.down = h.t + 2.4; }
+    return r;
+  },
+  point(by, o, how) {
+    const h = MINI.h, w = by === 'pig' ? null : who(by); if (by !== 'pig' && !w) return;
+    const n = by === 'pig' ? ++h.pigScore : (h.score[by] = (h.score[by] || 0) + 1), champ = n >= 5;
+    MINI.tell('point', { by, p: o?.id || null, how, champ }); if (champ) { if (w) { h.hats[by] = 'bucket'; feat('mud', by); } h.score = {}; h.pigScore = 0; }
+    MINI.sync();
+  },
+  pigTick(dt, inside) {                                              // Kevin only fights people who have nobody else to fight
+    const h = MINI.h, A = MINI_AT.pit; let P = h.pig; h.aloneT = inside.length === 1 ? h.aloneT + dt : 0;
+    if (!P) { if (h.aloneT > 1) { h.pig = P = { x: MINI_AT.pig.x, z: MINI_AT.pig.z, yaw: 2.4, st: 'in', t: 0, hp: 3, who: inside[0].id, empty: 0 }; MINI.tell('pigin', { p: P.who }); } else return; }
+    P.t += dt; P.empty = inside.length === 1 ? 0 : P.empty + dt; const go = (st) => { P.st = st; P.t = 0; h.pigT = 9; };
+    const p = inside.find(q => q.id === P.who) || inside[0], face = (x, z, k = 6) => { const w = Math.atan2(z - P.z, x - P.x); P.yaw += Math.atan2(Math.sin(w - P.yaw), Math.cos(w - P.yaw)) * Math.min(1, dt * k); }, walk = (x, z, sp) => { const d = Math.hypot(x - P.x, z - P.z); face(x, z); if (d < .3) return true; P.x += (x - P.x) / d * Math.min(d, sp * dt); P.z += (z - P.z) / d * Math.min(d, sp * dt); return false; };
+    if (P.st !== 'out' && P.st !== 'down' && (inside.length > 1 || P.empty > 3)) { go('out'); if (inside.length > 1) MINI.tell('pigout'); }
+    if (P.st === 'in') { const a = p ? Math.atan2(A.z - p.z, A.x - p.x) : 0; if (walk(A.x + 3.4 * Math.cos(a), A.z + 3.4 * Math.sin(a), 5.5) || P.t > 4) go('aim'); }
+    if (P.st === 'out' && walk(MINI_AT.pig.x, MINI_AT.pig.z, 4)) { h.pig = null; h.aloneT = 0; MINI.tell('pig', { x: P.x, z: P.z, yaw: P.yaw, st: 'home', hp: 3 }); return; }
+    if (P.st === 'aim' && p) { if (P.t < .75) { face(p.x, p.z, 9); const d = Math.hypot(P.x - p.x, P.z - p.z) || 1, x = P.x + (P.x - p.x) / d * 5 * dt, z = P.z + (P.z - p.z) / d * 5 * dt; if (d < 4.2 && Math.hypot(x - A.x, z - A.z) < A.r - 1) { P.x = x; P.z = z; } } if (P.t > 1.05) { P.hit = false; P.vx = Math.cos(P.yaw); P.vz = Math.sin(P.yaw); go('charge'); } }
+    if (P.st === 'charge') {
+      P.x += P.vx * 10.5 * dt; P.z += P.vz * 10.5 * dt; const far = Math.hypot(P.x - A.x, P.z - A.z);
+      const t = inside.find(q => Math.hypot(q.x - P.x - P.vx * .7, q.z - P.z - P.vz * .7) < 1.45 && q.y < YARD + 1.5 && MINI.of(q.id).down < h.t);
+      if (t && !P.hit) { P.hit = true; const side = (t.x - P.x) * -P.vz + (t.z - P.z) * P.vx, r = MINI.knock(t, 'pig', P.vx - P.vz * side * .4, P.vz + P.vx * side * .4, 7.5, 5.5); MINI.tell('ram', { hit: r }); if (r.ko) MINI.point('pig', t, 'face'); }
+      if (far > A.r - .9 && (P.x - A.x) * P.vx + (P.z - A.z) * P.vz > 0) { const k = (A.r - .9) / far; P.x = A.x + (P.x - A.x) * k; P.z = A.z + (P.z - A.z) * k; go(P.hit ? 'smug' : 'dazed'); if (!P.hit) MINI.tell('dazed'); }
+    }
+    if (P.st === 'smug' && P.t > 1.1) go('aim');
+    if (P.st === 'dazed' && P.t > 2.6) go('aim');
+    if (P.st === 'down' && P.t > 3.2) { P.hp = 3; go('aim'); }
+    if ((h.pigT += dt) > .1) { h.pigT = 0; MINI.tell('pig', { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(2), st: P.st, hp: P.hp }); }
+  },
+  gnomeTick() {
+    const h = MINI.h, g = h.gn; if (!g) return; const k = clamp((h.t - g.t0) / 30, 0, 1);
+    for (const i in g.up) if (g.up[i].till < h.t) delete g.up[i];
+    if (h.t > g.end) {
+      h.gn = null; const list = Object.entries(g.score).filter(([id]) => who(id)).sort((a, b) => b[1] - a[1]); for (const [id, v] of list) if (v > 0) { MINI.record('gnome', who(id).name, v, 1); if (v >= 15) feat('gnome', id); }
+      MINI.tell('gnend', { list }); MINI.sync(); return;
+    }
+    if (h.t > g.next && h.t < g.end - 1) {
+      g.next = h.t + (.62 - .3 * k) * (H.players.length > 1 ? .8 : 1); const free = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(i => !g.up[i] && i !== g.last); if (!free.length) return;
+      const i = g.last = pick(free), r = Math.random(), t = r < .13 ? 'nan' : r < .3 ? 'bomb' : r < .39 ? 'gold' : 'gnome', d = (t === 'gold' ? .95 : 1.55) - .4 * k; g.up[i] = { t, till: h.t + d + .3 }; MINI.tell('up', { i, g: t, d });
+    }
+  },
+  record(k, n, v, dir) {                                             // dir 1: big is good, -1: small is good. One line per name
+    const L = MINI.h.rec[k], old = L.find(r => r.n === n), first = !L.length || (v - L[0].v) * dir > 0; if (old && (v - old.v) * dir <= 0) return false;
+    if (old) old.v = v; else L.push({ n, v }); L.sort((a, b) => (b.v - a.v) * dir); L.length = Math.min(4, L.length); MINI.keep(); return first;
+  },
+  dug() { const w = Object.entries(MINI_FIND); let r = rnd(w.reduce((n, [, d]) => n + d[2], 0)); return (w.find(([, d]) => (r -= d[2]) < 0) || w[2])[0]; },
+  input(p, m) {
+    const h = MINI.h, q = MINI.of(p.id), near = (o, d) => Math.hypot(p.x - o.x, p.z - o.z) < d; if (!h.live) return;
+    switch (m.a) {
+      case 'shove': {
+        if (!MINI.inPit(p) || h.t < q.shove || q.down > h.t) return; q.shove = h.t + .36; const yaw = num(m.yaw), hits = [], P = h.pig, faces = (x, z, reach) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); return d < reach && (d < .9 || (dx * Math.cos(yaw) + dz * Math.sin(yaw)) / d > .5); };
+        for (const o of H.players) if (o !== p && MINI.inPit(o) && MINI.of(o.id).down < h.t && Math.abs(o.y - p.y) < 1 && faces(o.x, o.z, 2.6)) hits.push(MINI.knock(o, p.id, o.x - p.x + Math.cos(yaw) * .8, o.z - p.z + Math.sin(yaw) * .8, 5.2, 2.6));
+        let pig = null; if (P && faces(P.x, P.z, 3.3)) { if (P.st === 'dazed') { P.hp--; pig = 'hurt'; P.x = clamp(P.x + Math.cos(yaw) * .3, MINI_AT.pit.x - 5, MINI_AT.pit.x + 5); if (P.hp <= 0) { pig = 'down'; P.st = 'down'; P.t = 0; h.pigT = 9; } } else if (P.st !== 'down') pig = 'no'; }
+        MINI.tell('shove', { p: p.id, hits, pig }); for (const r of hits) if (r.ko) MINI.point(p.id, who(r.p), 'face'); if (pig === 'down') MINI.point(p.id, null, 'pig'); break;
+      }
+      case 'ball': {
+        if (!MINI.inPit(p) || h.t < q.ball || q.down > h.t) return; q.ball = h.t + .8; const y = num(m.yaw), a = clamp(num(m.pitch) + .12, -1.2, 1.3), sp = 14, b = { id: ++h.n, by: p.id, t0: h.t, f: [p.x + Math.cos(y) * .6, p.y + 1.2, p.z + Math.sin(y) * .6], v: [sp * Math.cos(a) * Math.cos(y), sp * Math.sin(a), sp * Math.cos(a) * Math.sin(y)] };
+        h.balls.push(b); MINI.tell('ball', { p: p.id, id: b.id, f: b.f, v: b.v }); break;
+      }
+      case 'dig': {
+        const i = num(m.i, -1), s = h.seams[i], at = MINI.seam[i]; if (!s || s.back > h.t || h.t < q.dig || !near({ x: at[0], z: at[2] }, 4.5)) return; q.dig = h.t + .32; s.hp--; MINI.tell('dig', { p: p.id, i, hp: s.hp }); if (s.hp > 0) return;
+        s.back = h.t + 9; let f = MINI.dug(), v = 0; if (f === 'gold') { v = Math.min(MINI_CAP - h.paid, Math.floor(rnd(4, 11))); if (v <= 0) { f = 'fool'; v = 0; } else { h.paid += v; H.bank += v; if (h.paid >= MINI_CAP) feat('gold', p.id); save(); MINI.keep(); sendLobby(); } }
+        MINI.tell('find', { p: p.id, i, f, v }); MINI.sync(); break;
+      }
+      case 'gnomes': if (!h.gn && near(MINI_AT.gnomes, 9)) { h.gn = { t0: h.t, end: h.t + 31, next: h.t + 1.2, up: {}, score: {}, last: -1 }; MINI.tell('gnstart', { p: p.id }); MINI.sync(); } break;
+      case 'whack': {
+        const g = h.gn; if (!g || h.t < q.whack || !near(MINI_AT.gnomes, 7)) return; q.whack = h.t + .2; const i = num(m.i, -1), u = g.up[i]; if (!u) { MINI.tell('swing', { p: p.id }); return; }
+        delete g.up[i]; const v = { gnome: 1, gold: 3, bomb: -2, nan: -5 }[u.t]; g.score[p.id] = (g.score[p.id] || 0) + v; MINI.tell('bop', { p: p.id, i, g: u.t, v }); MINI.sync(); break;
+      }
+      case 'sit': if (!h.loo && near(MINI_AT.loo, 4)) { h.loo = p.id; MINI.sync(); } break;
+      case 'stand': if (h.loo === p.id) { h.loo = null; MINI.sync(); } break;
+      case 'flush': if (h.loo === p.id) { h.loo = null; MINI.tell('flush', { p: p.id }); MINI.sync(); } break;
+      case 'land': {
+        const x = num(m.x), z = num(m.z), d = clamp(Math.round(Math.hypot(x - MINI_AT.loo.x, z - MINI_AT.loo.z) * 10) / 10, 0, 140), miss = Math.hypot(x - h.pool.x, z - h.pool.z), bull = miss < 2.3, best = MINI.record('loo', p.name, d, 1);
+        MINI.tell('landed', { p: p.id, d, miss: Math.round(miss), bull, best, x, z }); if (bull) { h.poolT = h.t + 3; feat('flush', p.id); } MINI.sync(); break;
+      }
+      case 'back': MINI.tell('back', { p: p.id }); break;
+      case 'top': { const t = num(m.s); if (t < 4 || t > 3600 || !near(MINI_AT.tower, 8)) return; feat('tower', p.id); const best = MINI.record('jump', p.name, t, -1); MINI.tell('top', { p: p.id, t, best }); MINI.sync(); break; }
+      case 'knock': { if (!near(MINI_AT.door, 5)) return; const n = h.knocks++; if (h.knocks >= MINI_KNOCK.length) { h.knocks = 0; h.hats[p.id] = 'tiny'; feat('door', p.id); } MINI.tell('knock', { p: p.id, n }); MINI.sync(); break; }
+    }
+  },
+
+  // ========================================================== EVERY SCREEN
+  tellMe(b, s = '', secs = 2.6) { MINI.said = secs; const t = document.createElement('b'); t.textContent = b; Object.assign(t.style, { display: 'block', fontSize: '38px', fontStretch: '75%', lineHeight: '1.1' }); MINI.line.replaceChildren(t, s); },
+  shoved(r, by) {                                                    // this happened to r.p
+    const b = C.beans.get(r.p), my = r.p === C.id, M = MINI; if (b) { b.w[2] -= 8; b.w[3] += rnd(-6, 6); if (r.ko) b.flop = 2.4; burst(b.root.position.x, b.root.position.y + .7, b.root.position.z, r.ko ? 26 : 12, [MINI_MUD, MINI_MUD2, 0x7d5230], 4.5, 0, .17, .8); }
+    M.mud[r.p] = r.ko ? 1 : Math.min(1, (M.mud[r.p] || 0) + .17); if (!my) return;
+    M.kx = r.v[0]; M.kz = r.v[2]; if (r.v[1]) { me.vy = r.v[1]; M.g = false; } C.shake = Math.max(C.shake, r.ko ? 1 : .6); M.splash(r.ko ? 9 : 2); if (r.ko) { me.stun = 2.4; M.face = 2.4; M.tellMe('Face down', by ? `${by} did that.` : ''); }
+  },
+  splash(n) { const w = innerWidth, h = innerHeight; for (let i = 0; i < n; i++) { const r = rnd(.07, .17) * h; MINI.splats.push({ x: rnd(.08, .92) * w, y: rnd(.05, .8) * h, r, t: rnd(2.4, 4.2), k: Array.from({ length: 11 }, () => rnd(.6, 1.15)), c: pick(['#6b4423', '#55351b', '#7d5230']) }); } },
+  got(m) {
+    const M = MINI, my = m.p === C.id, name = id => id === 'pig' ? 'Kevin' : nameOf(id), b = C.beans.get(m.p), bp = b?.root.position;
+    switch (m.k) {
+      case 'all': {
+        if (Math.abs(m.c - M.clock) > .15 && !C.host) M.clock = m.c; const was = M.s; M.s = m.s; if (m.s.loo === C.id && !M.mode) M.sitDown(); if (M.mode === 'loo' && m.s.loo !== C.id) M.mode = null;
+        const key = JSON.stringify([m.s.score, m.s.pigScore, m.s.rec, m.s.gn?.score, m.s.paid, C.lobby?.players.map(p => p.name)]); if (key !== M.key) { M.key = key; for (const s of M.boards) s.redraw(m.s); } if (was.pool.x !== m.s.pool.x) M.poolY = 1; break;
+      }
+      case 'shove': M.sw[m.p] = { t: 0, k: 'shove' }; if (!my) MINI_SND.swing(); if (m.hits.length || m.pig) { MINI_SND.splat(); SND.slap(); } for (const r of m.hits) { SND.oof(); M.shoved(r, nameOf(m.p)); }
+        if (m.pig === 'no') { MINI_SND.oink(); M.pg.nod = .4; if (my) M.tellMe('He did not notice', 'Let him run into the tyres first.', 2); } if (m.pig === 'hurt') { MINI_SND.oink(); M.pg.nod = .5; burst(M.pg.x, YARD + 1.2, M.pg.z, 16, [MINI_MUD, 0xf2a0a8], 4, 0, .2, .8); } if (m.pig === 'down') { MINI_SND.squeal(); SND.splash(); burst(M.pg.x, YARD + .6, M.pg.z, 50, [MINI_MUD, MINI_MUD2, 0x7d5230], 7, 0, .2, 1.2); if (my) M.splash(3); } break;
+      case 'ball': M.sw[m.p] = { t: 0, k: 'throw' }; SND.toss(); { const o = mesh('miniball', g => { g.rock(.2, MINI_MUD, 0, 0, 0, 1, .9, 1, 1); g.rock(.09, MINI_MUD2, .13, .1, .05); }); scene.add(o); M.balls.set(m.id, { o, f: m.f, v: m.v, t: 0 }); } break;
+      case 'splat': { const o = M.balls.get(m.id); if (o) { o.o.removeFromParent(); M.balls.delete(m.id); } MINI_SND.splat(); burst(...m.at, 14, [MINI_MUD, MINI_MUD2, 0x7d5230], 4, 0, .16, .7); if (m.pig) MINI_SND.oink(); if (m.hit) { M.shoved(m.hit, nameOf(m.by)); if (m.hit.p === C.id && !m.hit.ko) M.splash(5); } break; }
+      case 'ram': SND.hit(); MINI_SND.squeal(); M.shoved(m.hit, 'Kevin'); break;
+      case 'dazed': SND.boing(); SND.hit(); MINI_SND.oink(.2); C.shake = Math.max(C.shake, M.near ? .3 : 0); burst(M.pg.x, YARD + 1, M.pg.z, 18, [INK, MINI_MUD], 5, 0, .2, .8); break;
+      case 'pigin': MINI_SND.oink(); if (my) M.tellMe('Kevin will see you now', 'Get out of the way. Shove him while he is seeing stars.', 4); break;
+      case 'pigout': MINI_SND.oink(); say('Kevin is refereeing.'); break;
+      case 'pig': Object.assign(M.pg, { tx: m.x, tz: m.z, tyaw: m.yaw, st: m.st, hp: m.hp }); break;
+      case 'point': {
+        const mine = m.by === C.id, lost = m.p === C.id; if (m.champ) { mine ? MINI_SND.win() : lost ? MINI_SND.sad() : MINI_SND.win(); if (mine || lost) M.tellMe(mine ? 'Champion of the mud' : `${name(m.by)} wins the mud`, mine ? 'There is a bucket. You have to wear the bucket.' : 'Nobody has to know.', 4); say(`${name(m.by)} won the mud.`); break; }
+        if (mine) { MINI_SND.ding(); M.tellMe(m.how === 'pig' ? 'Pig down' : m.how === 'out' ? 'Out they go' : 'Face first', 'One to you.', 1.8); } else if (lost && m.how === 'out') M.tellMe('Out of the pit', `One to ${name(m.by)}.`, 1.8); break;
+      }
+      case 'dig': M.sw[m.p] = { t: 0, k: 'dig' }; MINI_SND.pick(); { const s = M.seam[m.i], o = M.seamM[m.i]; o.hit = 1; o.hp = m.hp; burst(s[0], YARD + s[1], s[2] + .2, 9, [0x9a8f84, 0x7a6e64, 0xffc91f], 3.2, 0, .12, .6); } break;
+      case 'find': {
+        const s = M.seam[m.i], d = MINI_FIND[m.f], from = [s[0], YARD + s[1], s[2]]; MINI_SND.crumble(); burst(...from, 24, [0x9a8f84, 0x7a6e64, 0x5f554d], 5, 0, .22, .9);
+        if (m.f === 'gold') { SND.cash(); if (my) M.tellMe(`Gold. $${m.v}`, 'For the kitty.', 2.4); else say(`${nameOf(m.p)} found $${m.v} of gold.`); } else if (my) M.tellMe(d[0], d[1], 3);
+        if (m.f === 'water') { SND.splash(); burst(...from, 60, [0x6fd0ff, WHITE, 0x37a7ff], 7, 0, .22, 1.3); M.mud[m.p] = 0; if (my) { M.kz = 11; M.kx = s[3] * 3; me.vy = 3; M.g = false; M.splats.length = 0; } }
+        if (m.f === 'mole') { MINI_SND.squeal(); if (b) b.w[2] += 9; if (my) setTimeout(() => { if (!M.near || M.mode) return; SND.boing(); me.vy = s[4] ? 5 : 14; M.kz = s[4] ? 13 : 6; M.kx = 0; M.g = false; C.shake = .9; }, 420); else say(`${nameOf(m.p)} woke the mole.`); }
+        const o = mesh('minifind' + m.f, M.findGeo[m.f]); scene.add(o); M.finds.push({ o, mole: m.f === 'mole', x: from[0] + s[3] * .7, y: from[1], z: from[2] + (s[4] && s[3] ? 0 : .8), t: 0 }); break;
+      }
+      case 'gnstart': MINI_SND.win(); say(`${nameOf(m.p)} started on the gnomes.`); if (M.near) M.tellMe('Whack the gnomes', 'Not the ones with a fuse. Not Maureen.', 3); break;
+      case 'up': M.up[m.i] = { g: m.g, t: 0, d: m.d }; MINI_SND.pop(); break;
+      case 'swing': M.sw[m.p] = { t: 0, k: 'whack' }; if (!my) MINI_SND.swing(); break;
+      case 'bop': {
+        const u = M.up[m.i], q = M.hole(m.i); M.sw[m.p] = { t: 0, k: 'whack' }; if (u) { u.bop = .0001; } MINI_SND.bop(); const W = (cols, n, sp) => burst(q[0], YARD + .6, q[1], n, cols, sp, 0, .18, .9);
+        if (m.g === 'gnome') W([0xd8322a, WHITE, 0x37a7ff], 12, 4); if (m.g === 'gold') { W([0xffc91f, 0xfff2a8], 26, 6); SND.cash(); if (my) M.tellMe('Three', 'He was worth more than the others.', 1.4); }
+        if (m.g === 'bomb') { SND.hit(); SND.pop(0); W([0xffd24a, 0xff7a3d, INK], 46, 9); if (my) { const dx = me.x - q[0], dz = me.z - q[1], l = Math.hypot(dx, dz) || 1; me.vy = 10; M.kx = dx / l * 8; M.kz = dz / l * 8; M.g = false; C.shake = 1.2; M.tellMe('That one had a fuse', 'Minus two.', 2); } if (b) b.w[2] += 9; }
+        if (m.g === 'nan') { SND.slap(); SND.oof(); setTimeout(() => { SND.slap(); if (b) b.flop = 1.1; if (my && M.near) { me.stun = 1.1; C.shake = 1; const dx = me.x - q[0], dz = me.z - q[1], l = Math.hypot(dx, dz) || 1; M.kx = dx / l * 9; M.kz = dz / l * 9; } }, 260); if (my) M.tellMe('That was Maureen', 'Minus five. She has a handbag.', 3); say(`${nameOf(m.p)} hit Maureen.`); } break;
+      }
+      case 'gnend': { MINI_SND.ding(); M.up = []; const L = m.list; if (M.near || L.some(e => e[0] === C.id)) { const e = L.find(e => e[0] === C.id); M.tellMe(L.length > 1 ? `${nameOf(L[0][0])} wins with ${L[0][1]}` : `You got ${e ? e[1] : 0}`, !e || e[1] < 1 ? 'The gnomes are calling it a victory.' : L.length > 1 ? `You got ${e[1]}.` : e[1] > 25 ? 'The gnomes have asked for a truce.' : 'They will be back.', 4); } break; }
+      case 'flush': MINI_SND.flush(); M.air[m.p] = { t: 0 }; { const L = MINI_AT.loo; burst(L.x, YARD + 1.2, L.z, 40, [0x6fd0ff, WHITE, 0xbfe6fa], 6, -5, .2, 1.1); } if (!my) say(`${nameOf(m.p)} has been flushed.`); break;
+      case 'landed': {
+        if (M.air[m.p]) M.air[m.p].down = true; if (m.bull) { SND.splash(); MINI_SND.win(); burst(m.x, YARD + .5, m.z, 70, [0x6fd0ff, WHITE, 0x37a7ff], 8, 0, .3, 1.4); M.mud[m.p] = 0; } else { SND.hit(); SND.oof(); burst(m.x, YARD + .3, m.z, 26, [0x79c250, 0x8b6a4c], 5, 0, .22, .9); }
+        if (my) { M.tellMe(m.bull ? 'Bullseye' : `${m.d} m`, m.bull ? 'Also a bath.' : m.best ? 'Nobody has been flushed further.' : m.miss < 6 ? `${m.miss} m from the pool. You could smell the chlorine.` : `${m.miss} m from the pool.`, 3.4); if (m.d > M.own.loo) { M.own.loo = m.d; M.keep(); } } else say(m.bull ? `${nameOf(m.p)} hit the pool.` : `${nameOf(m.p)} went ${m.d} m.`); break;
+      }
+      case 'back': delete M.air[m.p]; SND.boing(); { const P = MINI_AT.pipe; burst(P.x, YARD + 1.5, P.z, 24, [0x6fd0ff, WHITE, 0x7a6a3a], 5, 0, .18, .9); } break;
+      case 'top': SND.honk(0, .3); MINI_SND.ding(); { const T = MINI_AT.tower; burst(T.x, YARD + 14.5, T.z, 40, [0xffc91f, 0xd8322a, 0x37a7ff, WHITE], 7, 0, .22, 1.6); } if (my) { M.tellMe(`${m.t.toFixed(1)} seconds`, m.best ? 'Quickest anyone has ever complained.' : M.own.jump && m.t < M.own.jump ? 'Your best yet.' : 'The goose will see you now.', 4); if (!M.own.jump || m.t < M.own.jump) { M.own.jump = m.t; M.keep(); } } else say(`${nameOf(m.p)} got to the top in ${m.t.toFixed(1)} s.`); break;
+      case 'knock': MINI_SND.knock(); if (my || M.near) { M.tellMe(MINI_KNOCK[m.n], '', 2.6); } if (m.n === MINI_KNOCK.length - 1) { M.doorT = 4; MINI_SND.win(); if (!my) say(`${nameOf(m.p)} has a hat now.`); } break;
+    }
+  },
+
+  // ========================================================== MOVING ABOUT. Beyond the gate MINI does the walking, so the front yard is untouched
+  ground(x, z) { const d = Math.hypot(x - MINI_AT.pit.x, z - MINI_AT.pit.z), k = (d - 5.5) / 1.6; return k <= 0 ? YARD - .18 : k >= 1 ? YARD : YARD - .18 * (1 - k) + .42 * Math.sin(k * Math.PI); },
+  walk(dt) {
+    const M = MINI, gate = me.z > 23.3 && me.z < 30.7; if (M.ph !== C.phase) M.phase();
+    if (!M.mode && !(me.x < -56 || (me.x < -55 && gate))) { M.kx = M.kz = 0; M.run = M.on = null; me.near = false; return false; }
+    me.near = true; me.stun -= dt; M.shift(); const g = M.on, n = Math.max(1, Math.ceil(dt / .017)), h = dt / n;
+    if (C.tape != null || C.pull != null) { C.tape = C.pull = null; send({ t: 'build', a: 'tape', on: false }); send({ t: 'build', a: 'pull', on: false }); }
+    if (g?.o && !M.mode) { me.x += g.dx; me.z += g.dz; me.y += g.dy; if (g.spin) { const a = g.spin * M.dc, x = me.x - g.x, z = me.z - g.z, c = Math.cos(a), s = Math.sin(a); me.x = g.x + x * c - z * s; me.z = g.z + x * s + z * c; me.yaw += a; } }
+    for (let i = 0; i < n; i++) M.mode === 'air' ? M.fly(h) : M.mode ? M.wait(h) : M.stride(h);
+    return true;
+  },
+  shift() {                                                          // move the moving bits of the tower. Everyone works from the same clock
+    const M = MINI, t = M.clock; if (M.shiftT === t) { for (const p of M.move) p.dx = p.dy = p.dz = 0; return; } M.dc = Math.min(.1, Math.max(0, t - (M.shiftT ?? t))); M.shiftT = t;
+    for (const p of M.move) {
+      const x = p.x, y = p.y, z = p.z, a = p.amp ? p.amp * Math.sin(t * p.rate + p.ph) : 0; p.x = p.hx + a * p.ax; p.y = p.hy + a * p.ay; p.z = p.hz + a * p.az;
+      if (p.sag) { if (M.on === p && !p.drop) { p.load += M.dc; if (p.load > 1.15) { p.drop = .0001; SND.creak(); } } else if (!p.drop) p.load = Math.max(0, p.load - M.dc * 2); if (p.drop) { p.drop += M.dc; p.off = true; if (p.drop > 3) { p.drop = 0; p.load = 0; p.off = false; } } }
+      p.dx = p.x - x; p.dy = p.y - y; p.dz = p.z - z; if (Math.hypot(p.dx, p.dy, p.dz) > .6) p.dx = p.dy = p.dz = 0;
+    }
+  },
+  stride(h) {
+    const M = MINI, k = me.keys, on = playing() && me.stun <= 0, A = MINI_AT, mud = me.y < YARD + .05 && Math.hypot(me.x - A.pit.x, me.z - A.pit.z) < A.pit.r;
+    let f = on ? (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) : 0, r = on ? (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) : 0; const l = Math.hypot(f, r) || 1; f /= l; r /= l;
+    const w = held(), sp = w && SCRAP[w.kind].heavy && w.holders.length < 2 ? 2.1 : mud ? 4.9 : 6.4, c = Math.cos(me.yaw), s = Math.sin(me.yaw), grip = Math.exp(-h * (M.g ? 4.5 : .6));
+    me.x += ((c * f - s * r) * sp + M.kx) * h; me.z += ((s * f + c * r) * sp + M.kz) * h; M.kx *= grip; M.kz *= grip;
+    if (on && k.Space && M.g) { me.vy = 5.6; M.g = false; }
+    const py = me.y, was = M.g; me.vy -= 15 * h; me.y += me.vy * h; M.g = false; M.on = null; const floor = M.ground(me.x, me.z), base = me.y <= floor || (was && me.vy <= 0 && me.y - floor < .12);
+    if (base) { if (me.vy < -4 && mud) { MINI_SND.splat(); burst(me.x, YARD + .2, me.z, 12, [MINI_MUD, MINI_MUD2], 3.5, 0, .16, .7); } me.y = floor; me.vy = Math.max(0, me.vy); M.g = true; if (M.run && me.stun <= 0) { M.run = null; MINI_SND.sad(); M.tellMe('Back to the queue', '', 1.4); } }
+    for (const o of M.solid) {
+      if (o.off) continue; const dx = me.x - o.x, dz = me.z - o.z, T = o.y, B = o.y - o.h, foot = o.r ? Math.hypot(dx, dz) < o.r + .14 : Math.abs(dx) < o.w + .14 && Math.abs(dz) < o.d + .14;
+      if (foot && me.vy <= 0 && py >= T - .32 && me.y <= T + .001) {
+        me.y = T; if (o.jump) { me.vy = o.jump; o.wob = 1; SND.boing(); } else { if (M.last !== o && o.land) o.land(); me.vy = 0; M.g = true; M.on = o; } if (o.i !== undefined) M.last = o;
+        if (o.i === 0 && !M.run) M.run = { t: M.clock }; if (o.top && M.run) { const t = M.clock - M.run.t; M.run = null; send({ t: 'mini', a: 'top', s: Math.round(t * 100) / 100 }); }
+      } else if (me.y < T - .32 && me.y + 1.35 > B) {
+        if (foot && me.vy > 0 && py + 1.35 <= B + .06) { me.y = B - 1.35; me.vy = 0; continue; }
+        if (o.r) { const d = Math.hypot(dx, dz) || .01, q = o.r + .34; if (d < q) { me.x = o.x + dx / d * q; me.z = o.z + dz / d * q; } }
+        else { const px = o.w + .34 - Math.abs(dx), pz = o.d + .34 - Math.abs(dz); if (px > 0 && pz > 0) { if (px < pz) { me.x += Math.sign(dx || 1) * px; M.kx *= -.3; } else { me.z += Math.sign(dz || 1) * pz; M.kz *= -.3; } } }
+      }
+    }
+    if (M.g && !M.on) M.last = null;
+    me.x = Math.max(me.x, A.west); me.z = clamp(me.z, A.south, A.north); if (me.x > -56.8 && (me.z > 37.4 || me.z < 5)) me.x = -56.8;
+    if (truck.visible && Math.abs(me.x - truck.position.x + 1) < 5 && Math.abs(me.z - 27) < 1.8 && me.y < YARD + 2.4 && !(M.truckT > M.clock)) { M.truckT = M.clock + 1.5; M.kz = me.z > 27 ? 9 : -9; M.kx = C.t < 4 ? 9 : -9; me.vy = 9; M.g = false; me.stun = .7; C.shake = 1.2; SND.hit(); SND.oof(); M.tellMe('Delivery', 'Your scrap has arrived.', 2.4); }
+    const mv = Math.abs(f) + Math.abs(r); me.step += mv * h * 9; if (mud && mv && M.g && (M.step += h) > .32) { M.step = 0; MINI_SND.squelch(); }
+  },
+  sitDown() { const M = MINI, L = MINI_AT.loo; M.mode = 'loo'; M.fill = null; M.run = null; me.x = L.x + .1; me.y = YARD + .62; me.z = L.z; me.vy = M.kx = M.kz = 0; me.yaw = Math.PI; me.pitch = .08; SND.stick(); },
+  wait(h) {                                                          // sat on the toilet, or lying where it left you
+    const M = MINI, k = me.keys;
+    if (M.mode === 'loo') { me.yaw = clamp(me.yaw, Math.PI - .5, Math.PI + .5); me.pitch = clamp(me.pitch, -.25, .65); if (M.fill !== null) { M.fill += h; const p = M.level(); if ((M.gurg = (M.gurg || 0) - h) < 0) { M.gurg = .09; tone('sine', 160 + p * 420, 220 + p * 520, .07, .1); } } if (k.KeyW || k.KeyS || k.KeyA || k.KeyD) M.getUp(); return; }
+    M.t += h; if (M.t > 1.7) { const P = MINI_AT.pipe; M.mode = null; me.x = P.x; me.z = P.z - .2; me.y = YARD + 1.7; me.vy = 7.5; me.yaw = Math.PI; me.pitch = 0; M.kz = -4.5; M.kx = 0; M.g = false; M.on = null; send({ t: 'mini', a: 'back' }); }
+  },
+  level: () => { const q = (MINI.fill % 3.8) / 1.9; return q < 1 ? q : 2 - q; },
+  getUp() { const M = MINI; if (M.mode !== 'loo') return; M.mode = null; M.fill = null; me.x = MINI_AT.loo.x - .3; me.z = MINI_AT.loo.z - 1.9; me.y = YARD; send({ t: 'mini', a: 'stand' }); },
+  flush() { const M = MINI, p = M.level(), v = 9 + 24 * p, a = me.pitch + .62; M.fill = null; M.mode = 'air'; M.flaps = 5; M.bump = 0; M.v = [Math.cos(me.yaw) * Math.cos(a) * v, 0, Math.sin(me.yaw) * Math.cos(a) * v]; me.vy = Math.sin(a) * v; me.y = YARD + 1.2; C.shake = 1; send({ t: 'mini', a: 'flush' }); },
+  fly(h) {
+    const M = MINI, v = M.v; me.vy -= 15 * h; me.x += v[0] * h; me.y += me.vy * h; me.z += v[2] * h; me.x = Math.max(me.x, -210); if (me.vy > 0) return;
+    for (const b of M.bouncy) if (Math.hypot(me.x - b.x, me.z - b.z) < b.r && me.y < YARD + b.y && me.y > YARD + b.y - 1.4) { me.y = YARD + b.y; me.vy = Math.max(9, -me.vy * .86); v[0] *= .98; b.wob = 1; b.moo ? MINI_SND.moo() : SND.boing(); C.shake = .4; return; }
+    if (me.y > YARD) return; me.y = YARD; const P = M.s.pool, wet = Math.hypot(me.x - P.x, me.z - P.z) < 2.2;
+    if (!wet && me.vy < -5 && M.bump++ < 3) { me.vy *= -.34; v[0] *= .55; v[2] *= .55; SND.oof(); burst(me.x, YARD + .2, me.z, 14, [0x79c250, 0x8b6a4c], 4, 0, .2, .7); return; }
+    me.vy = 0; M.mode = 'done'; M.t = 0; send({ t: 'mini', a: 'land', x: +me.x.toFixed(2), z: +me.z.toFixed(2) });
+  },
+  phase() {                                                          // the yard has moved on: whatever you were doing, you have stopped
+    const M = MINI, yardy = C.phase === 'garage' || C.phase === 'build'; M.ph = C.phase; M.run = M.on = M.last = null; M.truckT = 0;
+    if (C.phase !== 'build') { M.mode = null; M.kx = M.kz = M.face = 0; M.air = {}; M.splats.length = 0; M.said = 0; M.fill = null; if (me.stun > 0) me.stun = 0; }
+    if (C.phase === 'garage') M.mud = {}; if (!yardy) { M.up = []; for (const b of M.balls.values()) b.o.removeFromParent(); M.balls.clear(); for (const f of M.finds) f.o.removeFromParent(); M.finds.length = 0; Object.assign(M.pg, { tx: MINI_AT.pig.x, tz: MINI_AT.pig.z, tyaw: 2.4, st: 'home' }); M.pick = null; }
+  },
+
+  // ========================================================== CLICKS AND KEYS. Carrying scrap always wins
+  free: () => playing() && MINI.near && !held() && me.stun <= 0 && (C.phase === 'garage' || C.phase === 'build'),
+  press(e) {                                                         // e = true for the E key, false for a click
+    const M = MINI, a = M.pick; if (!M.free()) return; const go = (d) => send({ t: 'mini', yaw: me.yaw, pitch: me.pitch, ...d });
+    if (M.mode === 'loo') { if (e) M.getUp(); else M.fill = 0; return; } if (M.mode) return;
+    if (a?.k === 'pit') { if (e) { if (M.clock < (M.ballT || 0)) return; M.ballT = M.clock + .8; M.know.ball = true; go({ a: 'ball' }); } else { if (M.clock < (M.shoveT || 0)) return; M.shoveT = M.clock + .37; M.know.shove = true; M.sw[C.id] = { t: 0, k: 'shove' }; MINI_SND.swing(); go({ a: 'shove' }); } return; }
+    if (a?.k === 'seam') { if (M.clock < (M.digT || 0)) return; M.digT = M.clock + .34; M.know.dig = true; M.sw[C.id] = { t: 0, k: 'dig' }; go({ a: 'dig', i: a.i }); return; }
+    if (M.s.gn && M.gnear) { if (M.clock < (M.whackT || 0)) return; M.whackT = M.clock + .22; M.sw[C.id] = { t: 0, k: 'whack' }; MINI_SND.swing(); go({ a: 'whack', i: a?.k === 'gnome' ? a.i : -1 }); return; }
+    if (a?.k === 'mallet') go({ a: 'gnomes' }); if (a?.k === 'loo') { if (M.s.loo) SND.nope(); else go({ a: 'sit' }); } if (a?.k === 'door') go({ a: 'knock' });
+    if (a?.k === 'goose') { SND.honk(0, .25); M.nod = 1; M.tellMe(MINI_MOAN[M.moan = ((M.moan ?? -1) + 1) % MINI_MOAN.length], '', 2.8); }
+  },
+  lift() { const M = MINI; if (M.mode === 'loo' && M.fill !== null) { if (M.fill > .12 && playing()) M.flush(); else M.fill = null; } },
+  flap() { const M = MINI; if (M.mode === 'loo') { if (M.free() && M.fill === null) M.fill = 0; } else if (M.mode === 'air' && M.flaps > 0) { M.flaps--; me.vy += 1.5; SND.flap(); } },
+  look() {                                                           // what is in front of you, and the one line about it
+    const M = MINI; M.pick = null; if (!M.near || held() || M.mode === 'air' || M.mode === 'done') return ''; if (M.mode === 'loo') return M.fill === null ? 'Hold click to fill the cistern. Let go to flush.\nE to change your mind' : '';
+    const o = camera.position, d = camera.getWorldDirection(_p), A = MINI_AT; let best = 1.2; const lk = (x, y, z, r, reach, what) => { const px = x - o.x, py = y - o.y, pz = z - o.z, t = px * d.x + py * d.y + pz * d.z; if (t < 0 || t > reach) return; const off = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - t * t)) / r; if (off < 1 && off < best) { best = off; M.pick = what; } };
+    if (MINI.inPit(me)) { M.pick = { k: 'pit' }; return me.stun > 0 || (M.know.shove && M.know.ball) ? '' : 'Click to shove. E to throw mud'; }
+    M.seam.forEach((s, i) => { if (M.s.seams[i]) lk(s[0], YARD + s[1], s[2], 1, 3.2, { k: 'seam', i, text: M.know.dig ? '' : 'Click to dig' }); });
+    if (M.gnear && M.s.gn) { M.up.forEach((u, i) => { if (u && !u.bop && u.t < u.d + .15) { const q = M.hole(i); lk(q[0], YARD + .55, q[1], .75, 3.6, { k: 'gnome', i }); } }); return ''; }
+    if (!M.s.gn) lk(A.mallet.x, YARD + 1, A.mallet.z, .9, 3.4, { k: 'mallet', text: 'Click to pick a fight with the gnomes' });
+    lk(A.loo.x, YARD + 1, A.loo.z, 1.2, 3.6, { k: 'loo', text: M.s.loo ? `${nameOf(M.s.loo)} is in there` : 'Click to sit down' }); lk(A.door.x - .1, YARD + .4, A.door.z, .6, 3, { k: 'door', text: 'Click to knock' }); lk(A.tower.x + .2, YARD + 13.2, A.tower.z + .9, .9, 3.4, { k: 'goose', text: 'Click to complain' });
+    return M.pick?.text || (M.run ? `${(M.clock - M.run.t).toFixed(1)}` : '');
+  },
+
+  // ========================================================== DRAWING, once a frame, just before the screen is painted
+  frame(dt) {
+    const M = MINI, yardy = C.phase === 'garage' || C.phase === 'build', now = performance.now(), A = MINI_AT; if (M.ph !== C.phase) M.phase(); M.clock += dt;
+    M.near = yardy && C.lobby && (me.x < -55.5 || !!M.mode); M.gnear = M.near && Math.hypot(me.x - A.gnomes.x, me.z - A.gnomes.z) < 5.6;
+    if ((M.said -= dt) <= 0 && M.line.firstChild) M.line.replaceChildren(); M.line.style.display = yardy && !held() ? '' : 'none'; M.smear(dt);
+    if (C.lobby) for (const p of C.lobby.players) M.dress(p, yardy, dt, now);
+    const see = yardy || C.phase === 'title'; M.world.visible = see; M.tool.visible = false; M.gauge.visible = false; if (!see) return;
+    if (truck.visible && C.t < 1.2) { const e = 1 - (1 - C.t / 1.2) ** 2; truck.position.x = -112 + 78 * e; }
+    M.boom.rotation.x += ((truck.visible ? -1.35 : 0) - M.boom.rotation.x) * Math.min(1, dt * 9); if (M.shiftT !== M.clock) M.shift();
+    // the tower
+    for (const p of M.move) { p.o.position.set(p.x, p.y, p.z); if (p.spin) p.o.rotation.y = -M.clock * p.spin; if (p.sag) { const a = p.load ? Math.min(1, p.load) : 0, d = p.drop || 0; p.o.rotation.set(Math.sin(now / 45) * a * .05, 0, a * .16 + d * 2.5 * (d < 2.4 ? 1 : 0)); p.o.position.y -= d < 2.4 ? 7 * d * d : 0; p.o.visible = !(d > 1.1 && d < 2.4); if (d >= 2.4) { p.o.rotation.set(0, 0, 0); p.o.scale.setScalar(clamp((d - 2.4) / .5, .01, 1)); } else p.o.scale.setScalar(1); } if (p.jump) { p.wob = Math.max(0, (p.wob || 0) - dt * 2); p.o.scale.y = 1 + Math.sin(now / 35) * p.wob * .35; } }
+    M.nod = Math.max(0, (M.nod || 0) - dt * 2); M.goose.rotation.z = Math.sin(M.nod * Math.PI) * -.35; M.goose.position.y = YARD + 12.9 + Math.sin(now / 500) * .02;
+    // Kevin
+    const g = M.pg, k = Math.min(1, dt * 14), P = M.pigM; if (g.tx !== undefined) { const ox = g.x, oz = g.z; g.x += (g.tx - g.x) * k; g.z += (g.tz - g.z) * k; g.yaw += Math.atan2(Math.sin(g.tyaw - g.yaw), Math.cos(g.tyaw - g.yaw)) * k; g.sp = Math.hypot(g.x - ox, g.z - oz) / Math.max(dt, .001); }
+    g.nod = Math.max(0, (g.nod || 0) - dt); const run = clamp((g.sp || 0) / 5, 0, 1), sat = g.st === 'home', dn = g.st === 'down'; g.lie = (g.lie || 0) + ((dn ? 1 : 0) - (g.lie || 0)) * Math.min(1, dt * 7); P.position.set(g.x, M.ground(g.x, g.z) + Math.abs(Math.sin(now / 75)) * .16 * run + (sat ? 0 : .04) + g.lie * .1, g.z); P.rotation.set(0, 0, 0); P.rotation.order = 'YZX';
+    P.rotation.y = -g.yaw + (g.st === 'dazed' ? Math.sin(now / 160) * .25 : 0); P.rotation.z = -g.lie * .5 + (g.st === 'aim' ? Math.sin(now / 60) * .03 - .06 : 0) + Math.sin(now / 75) * .06 * run + Math.sin(g.nod * 14) * .12; P.rotation.x = g.st === 'dazed' ? Math.sin(now / 210) * .12 : 0;
+    M.legs.forEach((l, i) => { l.rotation.z = Math.sin(now / 75 + (i % 3 ? 3.1 : 0)) * .7 * run + (g.st === 'aim' && i === 0 ? Math.max(0, Math.sin(now / 70)) * -.9 : 0); }); M.whistle.visible = sat; M.stars.visible = g.st === 'dazed' || dn; M.stars.rotation.y = now / 260; if (g.st === 'aim' && Math.random() < dt * 12) burst(g.x - Math.cos(g.yaw), YARD + .3, g.z - Math.sin(g.yaw), 1, [MINI_MUD], 2.5, 0, .16, .5); if (g.st === 'charge') burst(g.x - Math.cos(g.yaw), YARD + .2, g.z - Math.sin(g.yaw), 1, [MINI_MUD, MINI_MUD2], 3.5, 0, .2, .7);
+    M.bub.forEach((b, i) => { const t = (now / 1900 + i * .37) % 1, a = Math.floor(now / 1900 + i * .37) * 2.4 + i * 1.7; b.position.set(A.pit.x + Math.cos(a) * (1 + i * .7), YARD + .1, A.pit.z + Math.sin(a) * (1 + i * .7)); b.scale.setScalar(t < .9 ? .3 + t : .01); });
+    for (const [id, b] of M.balls) { b.t += dt; const t = b.t; b.o.position.set(b.f[0] + b.v[0] * t, b.f[1] + b.v[1] * t - 6 * t * t, b.f[2] + b.v[2] * t); b.o.rotation.set(t * 9, t * 5, 0); if (b.o.position.y < YARD + .05) { burst(b.o.position.x, YARD + .15, b.o.position.z, 10, [MINI_MUD, MINI_MUD2], 3, 0, .15, .6); b.o.removeFromParent(); M.balls.delete(id); } }
+    // the mine
+    M.seamM.forEach((o, i) => { const on = M.s.seams[i]; if (on && !o.on) o.hp = 3; o.on = on; o.hit = Math.max(0, (o.hit || 0) - dt * 5); const z = on ? .62 + .13 * (o.hp ?? 3) : 0; o.scale.setScalar(Math.max(.001, z) * (1 - o.hit * .14)); });
+    for (let i = M.finds.length - 1; i >= 0; i--) { const f = M.finds[i]; f.t += dt; const e = Math.min(1, f.t * 3); f.o.position.set(f.x, f.y + .15 + e * .35 + Math.sin(f.t * 3) * .06, f.z); f.o.rotation.y = f.mole ? -Math.PI / 2 + Math.sin(f.t * 16) * .14 : f.t * 2.4; f.o.scale.setScalar(e * clamp((3.2 - f.t) * 3, .01, 1) * 1.25); if (f.t > 3.2) { f.o.removeFromParent(); M.finds.splice(i, 1); } }
+    // the gnomes
+    for (let i = 0; i < 9; i++) { const u = M.up[i], h = M.holes[i]; if (u) { u.t += dt; if (u.bop) u.bop += dt; } const e = !u ? 0 : u.bop ? Math.max(0, 1 - u.bop * 6) : clamp(Math.min(u.t / .12, (u.d + .12 - u.t) / .12), 0, 1), nan = u?.g === 'nan' && u.bop; h.visible = e > 0 || (nan && u.bop < 1); if (nan) { h.position.y = YARD + (u.bop < .8 ? .15 * Math.abs(Math.sin(u.bop * 12)) : -(u.bop - .8) * 6); h.rotation.y = h.face + u.bop * 14; } else { h.position.y = YARD - 1.25 * (1 - e); h.rotation.y = h.face + Math.sin(now / 150 + i) * .15; } h.scale.y = u?.bop && !nan ? Math.max(.15, e) : 1; for (const c of h.children) c.visible = c.kind === u?.g; if (u && (u.bop ? u.bop > (nan ? 1.1 : .3) : u.t > u.d + .15)) M.up[i] = null; if (u?.g === 'bomb' && !u.bop && Math.random() < dt * 30) burst(h.position.x, h.position.y + 1.35, h.position.z, 1, [0xffd24a, 0xff7a3d], 1.2, 0, .1, .35); }
+    if (M.s.gn) { const was = Math.ceil(M.s.gn.left); M.s.gn.left -= dt; if (M.gnear && was <= 6 && Math.ceil(M.s.gn.left) !== was && was > 0) MINI_SND.tick(); } M.malletM.visible = !M.s.gn;
+    // the paddock
+    M.poolY = Math.max(0, (M.poolY || 0) - dt * 1.2); M.poolM.position.set(M.s.pool.x, YARD + 8 * M.poolY * M.poolY, M.s.pool.z); M.poolM.rotation.y = M.poolY * 5; for (const b of M.bouncy) { b.wob = Math.max(0, (b.wob || 0) - dt); b.o.scale.y = b.s * (1 + Math.sin(now / 35) * b.wob * .35); }
+    M.doorT = Math.max(0, (M.doorT || 0) - dt); M.doorM.rotation.y += ((M.doorT ? -1.9 : 0) - M.doorM.rotation.y) * Math.min(1, dt * 7); M.man.position.x = A.door.x + .25 - (M.doorT ? .45 * Math.min(1, (4 - M.doorT) * 3) : 0); M.man.visible = M.doorT > 0; M.man.position.y = YARD + Math.abs(Math.sin(now / 120)) * .03;
+    if (yardy && C.lobby) M.mine(dt, now);
+  },
+  mine(dt, now) {                                                    // this player's hands, eyes and one line of text
+    const M = MINI, b = C.beans.get(C.id), sw = M.sw[C.id], A = MINI_AT; if (!b || !M.near) return; M.face = Math.max(0, M.face - dt);
+    if (M.mode === 'air' || M.mode === 'done') {
+      const v = M.v, l = Math.hypot(v[0], v[2]) || 1, q = M.mode === 'done' ? 5 : 6.5; b.first(false); if (M.mode === 'air') M.cd = [v[0] / l, v[2] / l]; const [cx, cz] = M.cd || [-1, 0];
+      camera.position.set(me.x - cx * q, Math.max(YARD + 1.2, me.y + (M.mode === 'done' ? 3 : 2 - clamp(me.vy * .06, -1.6, 1))), me.z - cz * q); camera.lookAt(me.x + cx * 5, me.y + .4 + (M.mode === 'done' ? -1 : clamp(me.vy * .12, -4, 1.5)), me.z + cz * 5); return;
+    }
+    if (M.face > 0) { const e = Math.min(1, (2.4 - M.face) * 5, M.face * 3); camera.position.y -= e * 1.0; camera.rotateX(e * .25); }
+    const text = M.look(); if (!C.aim && (text || (M.pick && M.pick.k !== 'pit'))) C.aim = { mini: true, text };
+    const show = (o, x, y, z, rx, rz = 0) => { M.tool.visible = true; for (const c of M.tool.children) c.visible = c === o; o.position.set(x, y, z); o.rotation.set(rx, M.tool.turn, rz, 'XYZ'); M.tool.position.copy(camera.position); M.tool.quaternion.copy(camera.quaternion); }, s = sw ? Math.sin(Math.min(1, sw.t / .26) * Math.PI) : 0;
+    if (held()) return; if (M.mode === 'loo') { if (M.fill !== null) { M.gauge.visible = true; const p = M.level(); M.water.scale.y = Math.max(.02, p); M.water.position.y = -.2 + .2 * p; M.gauge.position.copy(camera.position); M.gauge.quaternion.copy(camera.quaternion); M.gauge.translateX(.42); M.gauge.translateY(-.04); M.gauge.translateZ(-.8); } return; }
+    if (M.gnear && M.s.gn) show(M.handMallet, .4 - s * .12, -.44 + s * .14, -.72 - s * .25, .35 - s * 1.75); else if (Math.hypot(me.x - A.mine.x, me.z - 3.4) < 8.6 && me.z < 9.6 && me.y < YARD + 4) show(M.handPick, .4 - s * .12, -.42 + s * .18, -.72 - s * .2, .45 - s * 1.7);
+  },
+  dress(p, yardy, dt, now) {                                         // mud, hats, tools and flailing on everybody's bean
+    const M = MINI, b = C.beans.get(p.id); if (!b) return; const own = p.id === C.id, sw = M.sw[p.id], seen = b.body.visible, x = b.root.position.x, z = b.root.position.z;
+    if (!b.mini) { const hat = { bucket: mesh('minibucket', g => { g.cyl(.3, .24, .34, 0xffc91f, 0, .16, 0, 0, 0, 0, 14); g.tor(.3, .03, 0xe0a010, 0, .02, 0, Math.PI / 2); g.tor(.27, .018, STEEL, 0, .16, 0, 0, 0, 0, Math.PI); }), tiny: mesh('minihat', g => { g.cyl(.2, .2, .03, INK, 0, .015, 0, 0, 0, 0, 14); g.cyl(.13, .12, .24, INK, 0, .14, 0, 0, 0, 0, 14); g.cyl(.126, .126, .05, 0xd8322a, 0, .06, 0, 0, 0, 0, 14); }) }; hat.bucket.position.set(-.03, 1.16, 0); hat.bucket.rotation.z = .12; hat.tiny.position.set(-.02, 1.26, .06); hat.tiny.rotation.x = .2;
+      const mud = [mesh('minimud0', g => { for (let i = 0; i < 9; i++) { const a = i * 2.4, y = .35 + (i * .37) % .8, r = y > .92 ? .3 : .35; g.ball(.13, i % 2 ? MINI_MUD : MINI_MUD2, Math.cos(a) * r, y, Math.sin(a) * r, 1, 1.1, 1, 7); } }), mesh('minimud1', g => { for (let i = 0; i < 26; i++) { const a = i * 2.4, y = .2 + (i * .29) % .98, r = y > .95 ? .27 : .345; g.ball(.15, i % 3 ? MINI_MUD : MINI_MUD2, Math.cos(a) * r, y, Math.sin(a) * r, 1, 1.15, 1, 7); } }), mesh('minimud2', g => { g.add(new THREE.CapsuleGeometry(.395, .56, 6, 16), MINI_MUD, 0, .645, 0, 0, 0, 0, 1, 1, 1, true); for (let i = 0; i < 16; i++) { const a = i * 2.4, y = .2 + (i * .29) % .95; g.ball(.12, MINI_MUD2, Math.cos(a) * .35, y, Math.sin(a) * .35, 1, 1.3, 1, 7); } })];
+      b.mini = { hat, mud, pick: mesh('minipick', M.pickGeo), mallet: mesh('minimallet', M.malletGeo) }; b.tilt.add(hat.bucket, hat.tiny, ...mud); b.root.add(b.mini.pick, b.mini.mallet); }
+    const m = M.mud[p.id] = Math.max(0, (M.mud[p.id] || 0) - (yardy ? dt * .012 : 0)), st = m > .72 ? 2 : m > .4 ? 1 : m > .08 ? 0 : -1, h = M.s.hats[p.id]; b.mini.mud.forEach((o, i) => { o.visible = seen && (i === st || (i < st && i < 2 && st < 2)); }); b.mini.hat.bucket.visible = seen && h === 'bucket'; b.mini.hat.tiny.visible = seen && h === 'tiny'; if (b.hat) b.hat.visible = !h;
+    if (sw && (sw.t += dt) > .34) delete M.sw[p.id]; const s = sw ? Math.sin(Math.min(1, sw.t / .3) * Math.PI) : 0, there = yardy && b.root.visible, air = there && M.air[p.id], carry = C.scraps.some(q => q.at === 'held' && q.holders.includes(p.id));
+    const pk = there && !own && !air && !carry && Math.hypot(x - MINI_AT.mine.x, z - 3.4) < 8.6 && z < 9.6, ml = there && !own && !air && !carry && M.s.gn && Math.hypot(x - MINI_AT.gnomes.x, z - MINI_AT.gnomes.z) < 5.6; b.mini.pick.visible = !!pk; b.mini.mallet.visible = !!ml; if (!there) return;
+    if (air) { air.t += dt; for (const a of [...b.arms, ...b.hands]) a.visible = true; const w = now / 60; if (air.down) { b.root.rotation.z = -1.5; b.root.position.y += .35; b.handTo([.1, .8, .8], [.1, .8, -.8]); } else { b.root.rotation.z = -.7 - air.t * 3.2; b.root.position.y += .3; b.handTo([.2 + .3 * Math.sin(w), 1.1 + .4 * Math.cos(w), .6], [.2 + .3 * Math.cos(w), 1.1 + .4 * Math.sin(w), -.6]); } return; }
+    if (sw?.k === 'shove' || sw?.k === 'throw') { for (const a of [...b.arms, ...b.hands]) a.visible = true; const y = own ? 1.12 + me.pitch * .3 : .95; sw.k === 'shove' ? b.handTo([.35 + s * .75, y, .2], [.35 + s * .75, y, -.2]) : b.handTo([.2 + s * .8, y + .25 * s, .3], [.12, .4, -.5]); if (own) return; }
+    if (pk || ml) { const o = pk ? b.mini.pick : b.mini.mallet, a = 1.1 - s * 2.1; o.position.set(.5 + s * .15, .62 + .3 * Math.sin(a), .42); o.rotation.set(0, 0, a - 1.35); b.handTo([.5 + s * .15, .66 + .25 * Math.sin(a), .42], [.12, .38, -.52]); }
+    if (!own && M.s.loo === p.id) b.handTo([.4, .5, .25], [.4, .5, -.25]);
+  },
+  smear(dt) {                                                        // mud in your eyes
+    const L = MINI.splats, c = MINI.glass; if (!L.length) { if (MINI.dirty) { MINI.dirty = false; c.style.display = 'none'; } return; } const w = innerWidth, h = innerHeight; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } if (!MINI.dirty) { MINI.dirty = true; c.style.display = ''; }
+    const g = c.getContext('2d'); g.clearRect(0, 0, w, h); for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; s.t -= dt; if (s.t <= 0) { L.splice(i, 1); continue; } s.y += dt * 22; const n = s.k.length, at = j => { const a = j / n * 6.283, r = s.r * s.k[j % n]; return [s.x + Math.cos(a) * r, s.y + Math.sin(a) * r * (Math.sin(a) > 0 ? 1.35 : 1)]; }; g.globalAlpha = Math.min(1, s.t * 1.3); g.fillStyle = s.c; g.beginPath(); for (let j = 0; j < n; j++) { const p = at(j), q = at(j + 1), mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; j ? g.quadraticCurveTo(p[0], p[1], mx, my) : g.moveTo(mx, my); } const p = at(0), q = at(1); g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); g.fill(); } g.globalAlpha = 1;
+  },
+  hole: i => [MINI_AT.gnomes.x + (i % 3 - 1) * 1.95, MINI_AT.gnomes.z + (Math.floor(i / 3) - 1) * 1.95],
+  seam: [[-84.4, 1.15, 5.05, 0, 0], [-82.1, 1.15, 5.05, 0, 0], [-75.4, 1.15, 5.05, 0, 0], [-80.55, 1.1, 1.9, 1, 1], [-77.45, 1.1, .8, -1, 1], [-79, 1.15, -.85, 0, 1]],   // x, height, z, which way is out sideways, underground
+  pickGeo: g => { g.bar(0, -.35, 0, 0, .55, 0, .032, WOOD, 7); g.box(.62, .07, .07, STEEL, 0, .55, 0); g.cyl(.005, .045, .2, STEEL, .4, .52, 0, 0, 0, -1.75, 4); g.cyl(.005, .045, .2, STEEL, -.4, .52, 0, 0, 0, 1.75, 4); },
+  malletGeo: g => { g.bar(0, -.35, 0, 0, .5, 0, .032, WOOD, 7); g.cyl(.17, .17, .42, 0xd8322a, 0, .58, 0, 0, 0, Math.PI / 2, 14); for (const x of [.2, -.2]) g.cyl(.178, .178, .06, 0xffc91f, x, .58, 0, 0, 0, Math.PI / 2, 14); },
+  findGeo: {
+    gold: g => { g.rock(.24, 0xffc91f, 0, 0, 0, 1.2, .9, 1, 1); g.rock(.13, 0xffe07a, .16, .1, .06); g.rock(.12, 0xe0a010, -.17, -.04, .08); }, fool: g => { g.rock(.24, 0xb8a368, 0, 0, 0, 1.2, .9, 1, 1); g.box(.16, .16, .16, 0x9a8750, .12, .1, .05, .5, .4); },
+    boot: g => { g.box(.18, .4, .2, 0x7a4a2a, -.05, .1, 0); g.box(.4, .16, .2, 0x7a4a2a, .06, -.12, 0); g.box(.42, .05, .22, INK, .06, -.21, 0); g.box(.2, .05, .22, 0xd9c79c, -.05, .3, 0); }, fossil: g => { g.box(.6, .5, .1, 0xb9a98a, 0, 0, 0); for (let i = 0; i < 9; i++) { const a = i * .8, r = .05 + i * .018; g.ball(.05 + i * .004, 0xf4f1e0, Math.cos(a) * r, Math.sin(a) * r, .06, 1, 1, .6, 6); } },
+    lunch: g => { g.box(.46, .08, .34, 0xe8c79a, 0, -.08, 0); g.box(.48, .05, .36, 0x4cc46a, 0, -.02, 0); g.box(.44, .05, .32, 0xfff2a8, 0, .02, 0); g.box(.46, .08, .34, 0xe8c79a, 0, .08, 0); g.rock(.05, 0x3f9a4a, .1, .13, .05); }, rock: g => g.rock(.16, 0x9a8f84, 0, 0, 0, 1.2, .9, 1),
+    teeth: g => { for (const y of [.07, -.07]) { g.tor(.17, .05, 0xf2a0a8, 0, y * 1.5, 0, Math.PI / 2, 0, 0, Math.PI); for (let i = 0; i < 7; i++) { const a = .2 + i * .457; g.box(.06, .08, .05, WHITE, Math.cos(a) * .18, y * .7, Math.sin(a) * .18, 0, -a); } } }, teapot: g => { g.ball(.24, 0x37a7ff, 0, 0, 0, 1, .85, 1); g.cyl(.03, .05, .26, 0x37a7ff, .28, .06, 0, 0, 0, -.8); g.tor(.12, .03, 0x37a7ff, -.26, .02, 0); g.ball(.05, 0xffc91f, 0, .23, 0); g.cyl(.12, .14, .04, WHITE, 0, .18, 0); },
+    fine: g => { g.box(.36, .5, .02, 0xffc91f, 0, 0, 0); g.box(.3, .08, .025, INK, 0, .16, 0); for (let i = 0; i < 4; i++) g.box(.26 - i * .03, .025, .025, INK, 0, .06 - i * .07, 0); }, water: g => { g.cyl(.12, .12, .5, 0x8b979f, 0, 0, 0, 0, 0, Math.PI / 2); g.tor(.15, .04, 0xd8322a, 0, .2, 0, Math.PI / 2); g.bar(0, .05, 0, 0, .2, 0, .03, STEEL); },
+    mole: g => { g.ball(.26, 0x4a3b42, 0, 0, 0, 1, 1.25, 1, 10); g.ball(.07, 0xf2a0a8, .27, .1, 0); g.ball(.1, WHITE, .17, .2, .1, .5, 1, 1); g.ball(.1, WHITE, .17, .2, -.1, .5, 1, 1); g.ball(.04, INK, .22, .2, .09); g.ball(.04, INK, .22, .2, -.09); g.box(.05, .03, .16, INK, .22, .31, .09, .35); g.box(.05, .03, .16, INK, .22, .31, -.09, -.35); g.cyl(.2, .24, .12, 0xffc91f, 0, .33, 0, 0, 0, 0, 12); for (const z of [.26, -.26]) g.box(.16, .06, .14, 0xf2a0a8, .1, -.05, z); }
+  }
+};
+MINI.load();
+{ // ---- the DOM bits: one line of text, and a canvas for mud
+  const l = MINI.line = document.createElement('div'), c = MINI.glass = document.createElement('canvas'); l.className = 'txt'; l.id = 'miniLine'; Object.assign(l.style, { left: 0, right: 0, bottom: '19vh', textAlign: 'center', fontSize: '20px', fontWeight: 600 }); $('hud').append(l);
+  c.id = 'miniMud'; c.style.cssText = 'position:fixed;inset:0;display:none'; $('ui').prepend(c);
+  $('c').addEventListener('mousedown', e => { if (e.button === 0 && playing()) MINI.press(false); }); addEventListener('mouseup', () => MINI.lift()); addEventListener('blur', () => { MINI.fill = null; });
+  addEventListener('keydown', e => { if (e.repeat || e.target.tagName === 'INPUT' || !playing()) return; if (e.code === 'KeyE') MINI.press(true); if (e.code === 'Space') MINI.flap(); }); addEventListener('keyup', e => { if (e.code === 'Space') MINI.lift(); });
+}
+{ // ---- the place itself. Everything that keeps still is a few big meshes
+  const A = MINI_AT, Y = YARD, W = MINI.world = group(), S = MINI.solid = []; yard.add(W); MINI.boards = []; MINI.move = []; MINI.bouncy = [];
+  const box = (x, z, w, d, top, h = 9, more = {}) => { const o = { x, z, w, d, y: Y + top, h, ...more }; S.push(o); return o; };
+  { // the trees that were standing here: a trunk and the green after it are one tree
+    const P = geoCache.get('cliff')?.attributes, c = new THREE.Color(), is = (i, hex) => { c.setHex(hex); return Math.abs(P.color.getX(i) - c.r) + Math.abs(P.color.getY(i) - c.g) + Math.abs(P.color.getZ(i) - c.b) < .01; };
+    if (P) for (let i = 0; i < P.color.count;) { if (!is(i, 0x7a5638)) { i += 3; continue; } let j = i, x = 0, z = 0; while (j < P.color.count && is(j, 0x7a5638)) { x += P.position.getX(j); z += P.position.getZ(j); j++; } x /= j - i; z /= j - i; while (j < P.color.count && (is(j, 0x3f9a4a) || is(j, 0x56ad4c))) j++; if (x < -52 && z > -9.8 && z < 49.5) for (let k = i; k < j; k++) P.position.setY(k, -60); i = j; }
+    if (P) P.position.needsUpdate = true;
+  }
+  const rs = seeded(21), T = A.tower, stat = (key, fn) => { const m = mesh(key, fn, true, true); W.add(m); return m; };
+  const post = (g, x, z, h = 3.2) => g.box(.14, h, .14, WOOD, x, Y + h / 2, z), board = (w, h, x, y, z, ry, draw) => { const s = sign(w, h, draw, 120); s.material.emissive.setHex(0x8a8a8a); W.add(at(s, x, Y + y, z, ry)); MINI.boards.push(s); return s; };
+  const paper = (g, w, h, title, col = '#d8322a') => { g.fillStyle = '#f6f1e1'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.fillRect(0, 0, w, .52); put(g, title, .16, .39, .36, '#fff', 'left', 700, w - .3); };
+  const list = (g, w, L, f, none) => { if (!L.length) put(g, none, .16, .92, .23, '#7a7466', 'left', 600, w - .3); L.forEach((r, i) => { put(g, r.n, .16, .9 + i * .33, .28, '#1b1a17', 'left', 700, w - 1.4); put(g, f(r.v), w - .16, .9 + i * .33, .28, i ? '#1b1a17' : '#d8322a', 'right', 700); }); };
+  // ---- fence, gate, road barrier
+  stat('minifence', g => {
+    const plank = (x, z, side) => { const h = (x < -91.9 && z > 32.5 && z < 43.5 ? .75 : 1.45) + rs(-.12, .16), c = rs() < .2 ? 0x9c6335 : rs() < .15 ? 0x7fb0c4 : 0xb97a45; side ? g.box(.1, h, 1.05, c, x, Y + h / 2, z, 0, 0, rs(-.05, .05)) : g.box(1.05, h, .1, c, x, Y + h / 2, z, 0, 0, rs(-.05, .05)); };
+    for (let z = 4.6; z < 22.6; z += 1.18) plank(-56.4, z, 1); for (let z = 31.9; z < 45; z += 1.18) plank(-56.4, z, 1); for (let z = -5; z < 4.6; z += 1.18) plank(-56.4, z, 1); for (let z = -5.4; z < 45; z += 1.18) if (z < 22.4 || z > 31.4) plank(-92, z, 1); for (let x = -91.4; x < -56; x += 1.18) { if (x < -86.6 || x > -71.4) plank(x, -6, 0); plank(x, 45, 0); }
+    for (const z of [22.7, 31.3]) { g.box(.34, 5.6, .34, 0x8d5a2f, -56.4, Y + 2.8, z); g.ball(.3, 0xffc91f, -56.4, Y + 5.75, z); g.tor(.62, .26, INK, -56.4 + .1, Y + .28, z + (z < 27 ? -1 : 1), Math.PI / 2); } g.box(.22, .24, 8.9, 0x8d5a2f, -56.4, Y + 5.35, 27); g.box(.1, 1.5, 6.9, WOOD, -56.42, Y + 4.55, 27);
+    for (let i = 0; i < 9; i++) { const z = 23.4 + i * .9; g.cyl(.02, .2, .36, [0xd8322a, 0xffc91f, 0x37a7ff, 0x4cc46a][i % 4], -56.4, Y + 5.95 - .22 * Math.sin((i + .5) / 9 * Math.PI), z, Math.PI, 0, 0, 4); }
+    for (const z of [22.9, 31.1]) g.box(.3, 1.2, .3, 0xd8322a, -91.8, Y + .6, z);
+    // signs of life: bath, telly, a tyre swing's worth of tyres, a sofa facing the pit
+    g.box(2.3, .5, .95, 0x9a5fb0, -72, Y + .38, 21.6); g.box(2.3, .8, .28, 0x8a4fa0, -72, Y + .8, 22); for (const x of [-73.1, -70.9]) g.box(.26, .72, .95, 0x8a4fa0, x, Y + .42, 21.6); g.box(.9, .3, .5, 0xffc91f, -72.4, Y + .72, 21.5, .2, .2);
+    g.box(1.1, .8, .6, INK, -90.6, Y + .42, 33.4, 0, .5); g.box(.85, .55, .02, 0x9fe0ff, -90.45, Y + .44, 33.7, 0, .5); g.bar(-90.6, Y + .8, 33.4, -90.9, Y + 1.5, 33.2, .02, STEEL); g.bar(-90.6, Y + .8, 33.4, -90.2, Y + 1.5, 33.3, .02, STEEL);
+    for (let i = 0; i < 26; i++) { const x = rs(-91, -58), z = rs(-5, 44); if ((z > 21 && z < 33) || Math.hypot(x - A.pit.x, z - A.pit.z) < 8 || (x > -87.5 && x < -70.5 && z < 7) || (Math.abs(x - A.gnomes.x) < 4.5 && Math.abs(z - A.gnomes.z) < 5)) continue; for (let k = 0; k < 3; k++) g.cyl(.004, .06, rs(.25, .5), k % 2 ? 0x4c9a3c : 0x62b04a, x + rs(-.2, .2), Y + .16, z + rs(-.2, .2), rs(-.3, .3), 0, rs(-.3, .3), 4); }
+  });
+  for (let z = 4; z < 23; z += 6) box(-56.4, z + (z > 15 ? 1.4 : 3), .1, z > 15 ? 1.7 : 3.1, 1.5); box(-56.4, 13.5, .1, 9.2, 1.5); box(-56.4, 38.1, .1, 6.8, 1.5); box(-56.4, -.5, .1, 5.2, 1.5); box(-72, 21.75, 1.25, .55, .55);
+  for (const s of [[-56.2, 1], [-56.6, -1]]) W.add(at(sign(6.7, 1.35, (g, w, h) => { g.fillStyle = '#ffc91f'; g.fillRect(0, 0, w, h); if (s[1] > 0) { put(g, 'OUT THE BACK', w / 2, .78, .74, '#1b1a17', 'center', 700, 6.3); put(g, 'Not covered by the insurance', w / 2, 1.18, .3, '#1b1a17', 'center', 600, 6); } else { put(g, 'BACK TO WORK', w / 2, .78, .74, '#1b1a17', 'center', 700, 6.3); put(g, 'Wash your hands', w / 2, 1.18, .3, '#1b1a17', 'center', 600, 6); } }, 110), s[0], Y + 4.55, 27, s[1] > 0 ? FACE.py : FACE.my));
+  const boom = MINI.boom = mesh('miniboom', g => { for (let i = 0; i < 8; i++) g.box(.12, .16, 1, i % 2 ? WHITE : 0xd8322a, 0, 0, .5 + i); g.box(.3, .3, .6, INK, 0, 0, -.3); }); at(boom, -91.8, Y + 1.1, 23); W.add(boom);
+  // ---- the mud pit, and Kevin
+  stat('minipit', g => {
+    const P = A.pit; g.cyl(5.75, 5.75, .2, MINI_MUD, P.x, Y + .02, P.z, 0, 0, 0, 30); for (let i = 0; i < 22; i++) { const a = i * 2.4, r = Math.sqrt(i / 22) * 5; g.cyl(rs(.35, .9), rs(.4, 1), .03, i % 3 ? MINI_MUD2 : 0x7d5230, P.x + r * Math.cos(a), Y + .125, P.z + r * Math.sin(a), 0, 0, 0, 9); }
+    const n = 26; for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = P.x + 6.25 * Math.cos(a), z = P.z + 6.25 * Math.sin(a); g.tor(.52, .24, i % 5 === 2 ? 0xd8322a : i % 5 === 4 ? 0xf4f1e0 : INK, x, Y + .22, z, Math.PI / 2); } for (let i = 0; i < 40; i++) { const a = rs(6.28), r = rs(6.9, 8.2); g.ball(rs(.12, .35), MINI_MUD, P.x + r * Math.cos(a), Y, P.z + r * Math.sin(a), 1, .16, 1, 7); }
+    for (const x of [-1.7, 1.7]) post(g, P.x + x, 5.2, 3.4); g.box(3.9, 2.5, .08, WOOD, P.x, Y + 2.35, 5.3); // board
+    g.cyl(.75, .75, .3, WOOD, A.pig.x, Y + .02, A.pig.z, 0, 0, 0, 14);
+  });
+  board(3.7, 2.3, A.pit.x, 2.35, 5.38, 0, (g, w, h, s) => {
+    paper(g, w, h, 'Mud pit', '#6b4423'); put(g, 'First to five', w - .16, .38, .24, '#fff', 'right', 600); if (!s) return; const L = (C.lobby?.players || []).map(p => [p.name, s.score[p.id] || 0, p.col]).concat(C.lobby?.players.length > 1 && !s.pigScore ? [] : [['Kevin (pig)', s.pigScore, 0xf2a0a8]]);
+    L.slice(0, 5).forEach(([n, v, c], i) => { const y = .9 + i * .335; g.fillStyle = '#' + new THREE.Color(c).getHexString(); g.fillRect(.16, y - .2, .2, .2); put(g, n, .46, y, .28, '#1b1a17', 'left', 700, 1.5); for (let k = 0; k < 5; k++) { g.fillStyle = k < v ? '#6b4423' : '#ddd5bf'; g.beginPath(); g.arc(2.15 + k * .29, y - .09, .11, 0, 7); g.fill(); } });
+  });
+  MINI.bub = Array.from({ length: 6 }, () => { const m = mesh('minibub', g => g.ball(.22, 0x7d5230, 0, 0, 0, 1, .6, 1, 8), false); W.add(m); return m; });
+  { const K = 0xf2a0a8, K2 = 0xe58793, body = mesh('minipig', g => { g.smooth(1, K, 0, 1.25, 0, 1.55, .98, 1.02); g.smooth(.72, K, 1.35, 1.5, 0, 1, .95, .98); g.cyl(.34, .38, .4, K2, 2.0, 1.4, 0, 0, 0, -Math.PI / 2, 14); for (const z of [.13, -.13]) g.ball(.075, 0x8c3a48, 2.2, 1.42, z, .5, 1.3, 1, 7); for (const z of [.42, -.42]) { g.cyl(.02, .26, .5, K2, 1.15, 2.2, z * 1.15, z * .9, 0, .35, 5); } g.box(.1, .06, .5, 0x8c3a48, 1.85, 1.02, 0); for (const z of [.27, -.27]) { g.cyl(.045, .02, .2, WHITE, 1.8, 1.13, z, 0, 0, -.2, 5); }
+      g.tor(.71, .055, 0x5b3a22, 1.25, 1.8, 0, Math.PI / 2, .1, 0); for (const z of [.27, -.27]) { g.cyl(.25, .25, .16, 0xd9a441, 1.86, 1.86, z, 0, 0, -1.25, 14); g.cyl(.2, .2, .18, 0x8fe0e8, 1.875, 1.865, z, 0, 0, -1.25, 14); g.ball(.09, INK, 1.96, 1.87, z * .9, .5, 1, 1); } g.box(.12, .1, .2, 0x5b3a22, 1.9, 1.88, 0); g.tor(.16, .045, K2, -1.6, 1.5, 0, 0, .4, 0); g.tor(.12, .04, K2, -1.72, 1.62, .08, .8, .4, 0); for (let i = 0; i < 12; i++) { const a = i * 2.4; g.ball(.2, MINI_MUD, -.2 + Math.cos(a) * 1.25, .55 + (i % 4) * .12, Math.sin(a) * .85, 1.2, .5, .5, 7); } g.box(.5, .04, .7, 0xffc91f, -.2, 2.24, 0); g.box(.12, .05, .4, INK, -.2, 2.26, 0); }), P = MINI.pigM = group(body);
+    MINI.legs = [[.8, .5], [.8, -.5], [-.8, .5], [-.8, -.5]].map(([x, z]) => { const l = mesh('minileg', g => { g.cyl(.22, .18, .6, K2, 0, -.25, 0, 0, 0, 0, 9); g.cyl(.19, .2, .14, 0x4a2c32, 0, -.6, 0, 0, 0, 0, 9); }); l.position.set(x, .68, z); P.add(l); return l; }); MINI.stars = mesh('ministars', g => { for (let i = 0; i < 5; i++) { const a = i * 1.257; g.add(new THREE.OctahedronGeometry(.17), 0xffe14a, .85 * Math.cos(a), 0, .85 * Math.sin(a)); } }, false); MINI.stars.position.set(1.3, 2.85, 0);
+    MINI.whistle = mesh('miniwhistle', g => { g.cyl(.09, .09, .12, 0x37a7ff, 2.02, .98, .3, Math.PI / 2, 0, 0, 10); g.box(.2, .06, .1, 0x37a7ff, 1.92, 1.03, .3); }, false); P.add(MINI.stars, MINI.whistle); W.add(P); }
+  // ---- the mine: a lump of hill with a hole in it
+  stat('minimine', g => {
+    const c = [0x8b6a4c, 0x9c7a58, 0x7d5d43, 0xa98662]; g.box(5.4, 4.4, 10.5, c[0], -83.3, Y + 2.2, -.3); g.box(5.4, 4.6, 10.5, c[2], -74.7, Y + 2.3, -.3); g.box(3.4, 4.4, 4.6, c[1], -79, Y + 2.2, -3.4); g.box(3.4, 1.7, 6, c[1], -79, Y + 3.75, 1.9);
+    for (let i = 0; i < 46; i++) { const x = rs(-86, -72), z = rs(-5.4, 4.2), y = 4.2 + 1.5 * (1 - ((x + 79) / 7.5) ** 2); g.rock(rs(.9, 1.9), i % 5 === 0 ? 0x79c250 : c[i % 4], x, Y + y, z, 1.2, .75, 1.1); }
+    for (let i = 0; i < 90; i++) { const x = i % 2 ? rs(-86.4, -81) : rs(-77, -71.6), y = rs(-.2, 4.6), q = rs(.5, 1.15); if (MINI.seam.some(s => !s[4] && Math.hypot(s[0] - x, s[1] - y) < .75 + q)) continue; g.rock(q, c[i % 4], x, Y + y, 4.75, 1.15, 1, .6); }
+    for (let i = 0; i < 44; i++) { const e = i % 2, z = rs(-5.4, 4.6), y = rs(0, 4.4), q = rs(.6, 1.2); if (!e && Math.abs(z - A.door.z) < 1.5 + q && y < 1.4 + q) continue; g.rock(q, c[i % 4], e ? -72.2 : -85.75, Y + y, z, .55, 1, 1.1); }
+    for (const z of [4.95, 2.6, .3]) { for (const x of [-80.4, -77.6]) g.box(.3, 2.7, .3, 0x8d5a2f, x, Y + 1.35, z, 0, 0, x < -79 ? -.04 : .04); g.box(3.5, .32, .34, 0x8d5a2f, -79, Y + 2.78, z, 0, 0, rs(-.05, .05)); }
+    for (const x of [-79.45, -78.55]) g.box(.08, .08, 9.4, STEEL, x, Y + .1, 4.4); for (let i = 0; i < 12; i++) g.box(1.4, .07, .2, 0x7a5638, -79, Y + .05, .1 + i * .8);
+    g.box(1.3, .75, 1.7, 0x5d666d, -71, Y + .75, 8.4); g.box(1.4, .1, 1.8, 0x454c52, -71, Y + 1.12, 8.4); for (const x of [-.5, .5]) for (const z of [-.5, .5]) g.cyl(.22, .22, .12, INK, -71 + x * 1.1, Y + .24, 8.4 + z, 0, 0, Math.PI / 2, 10); for (let i = 0; i < 9; i++) g.rock(rs(.2, .34), i % 4 ? 0x9a8f84 : 0xffc91f, -71 + rs(-.45, .45), Y + 1.2, 8.4 + rs(-.6, .6));
+    g.box(3.4, .05, 6, 0x7d5d43, -79, Y + .02, 2); for (let i = 0; i < 9; i++) g.cyl(rs(.5, 1.1), rs(.6, 1.2), .05, 0x7d5d43, -79 + rs(-2.4, 2.4), Y + .02, rs(5, 7.6), 0, 0, 0, 8); g.box(1.7, .5, .3, 0xd8322a, -79, Y + .4, 9.2);
+    g.box(.24, .36, .24, 0x2a2a30, -80.1, Y + 2.3, 2.6); g.ball(.1, 0xffe48a, -80.1, Y + 2.3, 2.74); for (const x of [-80.6, -77.4]) g.box(.12, .9, .12, WOOD, x, Y + 3.5, 5.15); g.box(3.7, 1.2, .1, WOOD, -79, Y + 3.9, 5.2);
+    // the small door
+    const D = A.door; g.box(.24, .74, .62, 0x5f6b58, D.x + .02, Y + .37, D.z); g.box(.1, .06, .74, 0x8c2546, D.x - .15, Y + .76, D.z); g.box(.42, .03, .44, 0xc98850, D.x - .36, Y + .02, D.z); g.box(.06, .2, .2, 0xffe48a, D.x - .12, Y + .5, D.z + .56); g.box(.05, .24, .03, WHITE, D.x - .13, Y + .5, D.z + .56); g.box(.3, .14, .2, 0x8d5a2f, D.x - .2, Y + .07, D.z + .56); for (const z of [.48, .56, .64]) g.ball(.05, [0xd8322a, 0xffc91f, 0xd43d6b][z * 10 % 3 | 0], D.x - .2, Y + .2, D.z + z); g.bar(D.x - .75, Y, D.z - .5, D.x - .75, Y + .34, D.z - .5, .015, WOOD); g.box(.12, .1, .2, 0xd8322a, D.x - .75, Y + .38, D.z - .5); for (let i = 0; i < 5; i++) g.cyl(.09, .09, .02, 0x9a8f84, D.x - .75 - i * .28, Y + .02, D.z + Math.sin(i) * .08, 0, 0, 0, 8);
+  });
+  box(-83.35, -.4, 2.65, 5.35, 4.4, 5); box(-74.65, -.4, 2.65, 5.35, 4.4, 5); box(-79, -3.4, 1.9, 2.4, 4.4, 5); box(-79, 1.9, 1.9, 3.1, 4.4, 1.5); box(-71, 8.4, .65, .85, 1.1);
+  board(3.5, 1.05, A.mine.x, 3.9, 5.27, 0, (g, w, h, s) => { g.fillStyle = '#ffc91f'; g.fillRect(0, 0, w, h); put(g, 'GOLD, PROBABLY', w / 2, .52, .46, '#1b1a17', 'center', 700, 3.3); put(g, !s || s.paid < MINI_CAP ? `$${s?.paid || 0} found so far today` : 'Cleaned out. Come back after a crash', w / 2, .87, .25, '#1b1a17', 'center', 600, 3.3); });
+  MINI.seamM = MINI.seam.map((s, i) => { const o = mesh('miniseam', g => { const q = seeded(8); for (let k = 0; k < 9; k++) g.rock(q(.22, .42), k % 3 ? 0xb3a89c : 0x8f857b, q(-.5, .5), q(-.5, .5), q(-.05, .12), 1, 1, .7); for (let k = 0; k < 8; k++) g.rock(.09, k % 2 ? 0xffc91f : 0xffe07a, q(-.55, .55), q(-.5, .5), q(.2, .34)); }); at(o, s[0], Y + s[1], s[2], s[3] * Math.PI / 2); W.add(o); return o; });
+  { const D = A.door, d = MINI.doorM = group(mesh('minidoor', g => { g.box(.05, .6, .44, 0x37a7ff, 0, .3, .22); g.ball(.035, 0xffc91f, -.05, .3, .37); g.box(.02, .1, .1, 0x9fdcf5, -.025, .46, .22); })); at(d, D.x - .13, Y + .03, D.z - .22); W.add(d); W.add(at(mesh('minidark', g => g.box(.02, .58, .42, 0x1b1a17), false), D.x - .11, Y + .32, D.z)); const m = MINI.man = mesh('miniman', g => { g.add(new THREE.CapsuleGeometry(.09, .14, 5, 10), 0xffb400, 0, .17, 0, 0, 0, 0, 1, 1, 1, true); for (const z of [.04, -.04]) { g.ball(.035, WHITE, -.075, .25, z); g.ball(.017, INK, -.105, .25, z); } g.box(.03, .02, .12, 0x7a5638, -.095, .2, 0); }); at(m, D.x, Y, D.z); m.visible = false; W.add(m); }
+  // ---- the gnomes
+  stat('minigarden', g => { const G = A.gnomes; g.box(6.6, .06, 6.4, 0x5fae3e, G.x, Y + .03, G.z); for (let i = -3; i < 4; i += 2) g.box(.8, .07, 6.4, 0x6cbd48, G.x + i * .94, Y + .03, G.z); for (let i = 0; i < 9; i++) { const q = MINI.hole(i); g.cyl(.56, .66, .12, 0x7d5d43, q[0], Y + .07, q[1], 0, 0, 0, 12); g.cyl(.44, .44, .02, 0x1b1a17, q[0], Y + .14, q[1], 0, 0, 0, 12); } for (let i = 0; i < 13; i++) for (const e of [-1, 1]) { if (e > 0 && i > 4 && i < 8) continue; g.box(.3, .42, .06, WHITE, G.x - 3.3 + i * .55, Y + .21, G.z + e * 3.3); } for (let i = 0; i < 12; i++) for (const e of [-1, 1]) { if (e > 0 && i > 6) continue; g.box(.06, .42, .3, WHITE, G.x + e * 3.5, Y + .21, G.z - 3 + i * .55); }
+    for (const x of [-1.35, 1.35]) post(g, G.x + x, G.z - 3.9, 3.1); g.box(3.2, 2.2, .08, WOOD, G.x, Y + 2.15, G.z - 3.8); const m = A.mallet; g.cyl(.4, .5, .5, 0x8d5a2f, m.x, Y + .25, m.z, 0, 0, 0, 12); g.cyl(.41, .41, .04, 0xd9b382, m.x, Y + .51, m.z, 0, 0, 0, 12); for (let i = 0; i < 9; i++) g.ball(.1, [0xd8322a, 0xffc91f, 0xd43d6b][i % 3], G.x + (i % 2 ? 3.1 : -3.1), Y + .16, G.z - 2.7 + i * .55, 1, 1, 1, 6); });
+  box(A.mallet.x, A.mallet.z, .4, .4, .5, 1);
+  board(3, 2, A.gnomes.x, 2.15, A.gnomes.z - 3.72, 0, (g, w, h, s) => { paper(g, w, h, 'Gnome control', '#2f8d54'); if (s?.gn) list(g, w, Object.entries(s.gn.score).map(([id, v]) => ({ n: nameOf(id), v })).sort((a, b) => b.v - a.v), v => v, 'Any second now'); else list(g, w, (s?.rec.gnome || []).slice(0, 3), v => v, 'No survivors yet'); put(g, 'Please do not whack Maureen', .16, 1.86, .19, '#7a7466', 'left', 600, 2.7); });
+  MINI.malletM = at(mesh('minimallet', MINI.malletGeo), A.mallet.x, Y + .88, A.mallet.z, .5); W.add(MINI.malletM);
+  const gn = (coat, hat, beard) => g => { g.cyl(.2, .36, .75, coat, 0, .38, 0, 0, 0, 0, 12); g.box(.12, .08, .62, INK, .2, .4, 0, 0, 0, .2); g.ball(.24, 0xf5cda0, 0, .86, 0); g.cyl(.26, .02, .5, beard, .12, .64, 0, 0, 0, .22, 10); g.cyl(.005, .3, .62, hat, -.02, 1.25, 0, 0, 0, .12, 12); g.ball(.075, 0xe58793, .27, .86, 0); for (const z of [.1, -.1]) { g.ball(.05, WHITE, .2, .95, z); g.ball(.028, INK, .245, .95, z); } };
+  MINI.holes = Array.from({ length: 9 }, (_, i) => { const k = { gnome: gn(0x37a7ff, 0xd8322a, WHITE), gold: gn(0xe0a010, 0xffc91f, 0xfff2a8), bomb: g => { gn(0x3a3a44, 0x2a2a30, 0x8a8a92)(g); g.ball(.4, 0x2a2a30, 0, .42, 0, 1, 1, 1, 14); g.box(.03, .14, .4, 0xd8322a, .39, .42, 0); g.bar(-.09, 1.5, 0, .06, 1.7, 0, .025, 0xd9c79c); g.box(.05, .035, .15, INK, .24, 1.03, .1, .4); g.box(.05, .035, .15, INK, .24, 1.03, -.1, -.4); },
+      nan: g => { g.cyl(.24, .38, .8, 0xc9a0dc, 0, .4, 0, 0, 0, 0, 12); g.box(.06, .5, .08, WHITE, .3, .45, 0, 0, 0, .15); g.ball(.24, 0xf5cda0, 0, .98, 0); g.ball(.27, 0xd9dce0, -.06, 1.06, 0, 1, .9, 1.05); g.ball(.14, 0xd9dce0, -.12, 1.34, 0); for (const z of [.1, -.1]) { g.tor(.075, .014, INK, .235, 1.0, z, 0, Math.PI / 2, 0); g.ball(.026, INK, .235, 1.0, z); } g.box(.03, .03, .12, 0xd8322a, .23, .86, 0); g.box(.14, .26, .34, 0x8c2546, .3, .3, .36); g.tor(.12, .02, 0x8c2546, .3, .46, .36, 0, Math.PI / 2, 0, Math.PI); } };
+    const q = MINI.hole(i), h = group(...Object.keys(k).map(n => { const m = mesh('mg' + n, k[n]); m.kind = n; return m; })); at(h, q[0], Y - 2, q[1]); h.face = -Math.PI / 2 + (i % 3 - 1) * .3; h.visible = false; W.add(h); return h; });
+  // ---- the tower of complaints
+  const polar = (a, r) => [T.x + r * Math.cos(a * Math.PI / 180), T.z + r * Math.sin(a * Math.PI / 180)], R = 3.5;
+  const step = (i, a, top, w, d, h, more = {}) => { const [x, z] = polar(a, R), o = box(x, z, w / 2, d / 2, top, h, { i, a, ...more }); if (o.round) o.r = w / 2; return o; }, moving = (o, key, fn, more = {}) => { Object.assign(o, { hx: o.x, hy: o.y, hz: o.z, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 0, load: 0 }, more); o.o = mesh(key, fn, true, true); o.o.position.set(o.x, o.y, o.z); W.add(o.o); MINI.move.push(o); return o; };
+  const st = [step(0, -90, .8, 1.4, 1.4, .8), step(1, -47, 1.5, 1.4, 1.4, .7), step(2, -4, 2.25, 1.1, 1.9, .14), step(3, 40, 2.9, 1.8, 1.8, .3, { jump: 8.6 }), step(4, 86, 4.8, 2.7, 1.8, .9), step(5, 130, 5.5, 1.5, 1.5, .12, { sag: true }), step(6, 173, 6.2, 2.1, 2.1, .16, { round: true, spin: .9 }), step(7, 216, 7.0, 1.4, 1.4, .25), step(8, 258, 7.9, 1.3, 1.3, .5, { round: true }), step(9, 301, 8.5, 2, 2, .25, { round: true, jump: 8.9 }), step(10, 346, 10.6, 1.5, 2.5, 1.1, { land: () => MINI_SND.note(Math.floor(rnd(6))) }), step(11, 30, 11.3, 1.3, 1.3, .12, { sag: true })];
+  { const sl = polar(-4 + 90, 1), dx = sl[0] - T.x, dz = sl[1] - T.z; moving(st[2], 'minit2', g => { g.box(1.0, .09, 1.6, 0x56b6d8, 0, -.05, 0); g.cyl(.5, .5, .09, 0x56b6d8, 0, -.05, .7, 0, 0, 0, 14); for (let i = -3; i < 4; i++) g.box(1.01, .1, .1, 0xf4f1e0, 0, -.05, i * .24); }, { amp: .85, rate: 1.35, ph: 0, ax: dx, az: dz }); }
+  moving(st[3], 'minit3', g => { g.box(1.8, .3, 1.8, 0xf3eee3, 0, -.15, 0); for (let i = -3; i < 4; i++) g.box(1.82, .305, .07, 0x8fb7dd, 0, -.15, i * .25); g.ball(.2, 0xd9c79c, .3, 0, .4, 1.3, .06, 1); });
+  moving(st[5], 'minit5', g => { g.box(1.5, .1, 1.5, 0x3f8f6b, 0, -.05, 0); for (const z of [-.37, .37]) for (const x of [-.35, .35]) g.box(.5, .02, .5, 0x327456, x, .0, z); g.ball(.08, 0xe8b93a, .6, .05, 0); });
+  moving(st[6], 'minit6', g => { g.cyl(1.05, 1.05, .12, WOOD, 0, -.06, 0, 0, 0, 0, 22); for (let i = 0; i < 6; i++) g.add(new THREE.CylinderGeometry(1.0, 1.0, .02, 6, 1, false, i * 1.0472, .5236), i % 2 ? 0xd8322a : WHITE, 0, .001, 0); g.cyl(.09, .12, .5, STEEL, 0, -.35, 0); g.cyl(.1, .1, .06, 0xffc91f, 0, .02, 0, 0, 0, 0, 10); });
+  moving(st[7], 'minit7', g => { g.box(1.4, .25, 1.4, 0xffc91f, 0, -.125, 0); for (const z of [-.45, 0, .45]) g.box(1.41, .26, .16, INK, 0, -.126, z); g.bar(0, -.2, 0, 0, -1.6, 0, .1, STEEL, 8); }, { amp: .5, rate: 1.2, ph: 1, ay: 1 });
+  moving(st[9], 'minit9', g => { g.cyl(.86, .86, .08, 0x24262e, 0, -.06, 0, 0, 0, 0, 18); g.add(new THREE.TorusGeometry(.92, .11, 6, 20), 0x37a7ff, 0, -.08, 0, Math.PI / 2); g.cyl(.2, .2, .1, 0xffc91f, 0, -.06, 0, 0, 0, 0, 12); });
+  moving(st[11], 'minit11', g => { g.box(1.3, .1, 1.3, 0xd9b382, 0, -.05, 0); g.cyl(.48, .48, .02, 0xd8322a, 0, .0, 0, 0, 0, 0, 16); g.cyl(.4, .4, .03, 0xffe07a, 0, .0, 0, 0, 0, 0, 16); for (let i = 0; i < 6; i++) g.cyl(.07, .07, .035, 0xb3271f, .24 * Math.cos(i * 1.05), .0, .24 * Math.sin(i * 1.05), 0, 0, 0, 8); });
+  box(T.x, T.z, 1.15, 1.15, 11.6, 11.6); box(T.x, T.z, 2.5, 2.5, 12, .4, { r: 2.5, top: true }); box(T.x + .2, T.z + 1.0, .75, .35, 12.8, .8);
+  stat('minitower', g => {
+    const c = [0x5d7f94, 0xb5483a, 0xe8b93a, 0x4f8f8b, 0xc9b6e4, 0xd98850, 0x37a7ff, 0xf4f1e0]; for (let i = 0; i < 8; i++) { const y = i * 1.45, w = 2.1 + (i % 3) * .1; g.box(w, 1.45, w, c[i], T.x, Y + y + .725, T.z, 0, rs(-.12, .12)); g.box(w + .06, .1, w + .06, INK, T.x, Y + y + .05, T.z); }
+    for (const [y, a] of [[.75, 0], [5.05, 1.57], [8, 3.14]]) { const x = T.x + Math.sin(a) * 1.12, z = T.z - Math.cos(a) * 1.12; g.tor(.42, .08, STEEL, x, Y + y, z, 0, a, 0); g.ball(.36, 0x7fb8d8, x, Y + y, z, a % 3 > 1 ? .3 : 1, 1, a % 3 > 1 ? 1 : .3); } g.box(1.7, .9, .1, 0x9fdcf5, T.x, Y + 3.6, T.z - 1.12); g.box(.1, .9, 1.6, 0x9fdcf5, T.x + 1.15, Y + 6.4, T.z); for (let i = 0; i < 5; i++) g.box(1.5, .08, .1, INK, T.x, Y + 9.6 + i * .2, T.z - 1.12);
+    const F = (i, fn) => fn(st[i].x, st[i].y, st[i].z), arm = (i, dy = .3, r = .09) => F(i, (x, y, z) => { const o = st[i], b = o.i === 7 ? 1.5 : 0; g.bar(T.x, y - b - dy - .5, T.z, x, y - b - dy, z, r, 0x8d5a2f, 6); });
+    F(0, (x, y, z) => { g.box(1.4, .8, 1.4, WHITE, x, y - .4, z); g.tor(.36, .06, STEEL, x, y - .42, z - .71); g.ball(.31, 0x7fb8d8, x, y - .42, z - .68, 1, 1, .3); g.box(1.3, .12, .03, 0xd9dce0, x, y - .07, z - .71); g.box(.12, .06, .04, 0xd8322a, x + .5, y - .07, z - .72); }); F(1, (x, y, z) => { g.box(1.4, .7, 1.4, WOOD, x, y - .35, z); g.box(1.2, .8, 1.2, 0x9c6335, x, y - 1.1, z, 0, .2); for (const s of [-.5, 0, .5]) g.box(1.42, .06, .1, 0x7d4d28, x, y - .34 + s * .5, z - .7); });
+    arm(2, .16); { const o = st[2]; g.bar(o.hx - o.ax * 1.7, o.y - .16, o.hz - o.az * 1.7, o.hx + o.ax * 1.7, o.y - .16, o.hz + o.az * 1.7, .05, STEEL); } arm(3, .38, .13); F(3, (x, y, z) => g.box(1.9, .1, 1.9, 0x8d5a2f, x, y - .36, z)); arm(4, .8, .16); F(4, (x, y, z) => { g.box(2.7, .45, 1.8, 0xff5a4d, x, y - .67, z); g.box(2.2, .42, 1.6, 0x2f3440, x, y - .26, z); g.box(2.3, .06, 1.7, 0xff5a4d, x, y - .03, z); for (const a of [.9, -.9]) for (const b of [.85, -.85]) g.cyl(.3, .3, .2, INK, x + a, y - .88, z + b, Math.PI / 2, 0, 0, 10); for (const b of [.55, -.55]) g.ball(.13, 0xffe48a, x + 1.36, y - .65, z + b, .4, 1, 1); });
+    for (const i of [5, 11]) { arm(i, .25); } arm(6, .5, .13); arm(7, .3, .13); arm(8, .5, .11); F(8, (x, y, z) => { for (const k of [.13, .38]) g.tor(.42, .2, k > .2 ? INK : 0xd8322a, x, y - k, z, Math.PI / 2); g.cyl(.4, .4, .08, 0xb9c2c9, x, y - .05, z, 0, 0, 0, 12); }); arm(9, .2, .11); arm(10, 1.05, .16); F(10, (x, y, z) => { g.box(1.0, 1.1, 2.5, 0x2a1c18, x + .2, y - .55, z); g.box(.6, .12, 2.5, 0x2a1c18, x - .45, y - .55, z); g.box(.4, .06, 2.2, WHITE, x - .5, y - .47, z); for (let i = 0; i < 8; i++) g.box(.24, .08, .1, INK, x - .42, y - .45, z - .95 + i * .27); g.box(1.5, .06, 2.5, 0x3a2820, x, y - .03, z); });
+    g.cyl(2.5, 2.5, .16, 0xd9b382, T.x, Y + 11.92, T.z, 0, 0, 0, 24); for (let i = 0; i < 24; i++) { const a = i * .2618; g.box(.06, .34, .62, i % 2 ? 0xd8322a : WHITE, T.x + 2.47 * Math.cos(a), Y + 11.78, T.z + 2.47 * Math.sin(a), 0, -a); } g.cyl(1.4, 1.4, .02, 0x8c2546, T.x, Y + 12.01, T.z - .3, 0, 0, 0, 18);
+    g.box(1.5, .08, .7, 0x8d5a2f, T.x + .2, Y + 12.78, T.z + 1.0); for (const x of [-.65, .65]) g.box(.1, .75, .6, 0x7a4a2a, T.x + .2 + x, Y + 12.38, T.z + 1.0); g.box(1.4, .5, .05, 0x7a4a2a, T.x + .2, Y + 12.5, T.z + .75); g.box(.36, .16, .28, 0x4f8f8b, T.x - .25, Y + 12.9, T.z + .95); g.box(.26, .22, .02, WHITE, T.x - .25, Y + 13.05, T.z + 1.05, -.2); g.ball(.08, 0xffc91f, T.x + .75, Y + 12.86, T.z + .85, 1, .7, 1); for (let i = 0; i < 6; i++) g.box(.24, .02, .32, WHITE, T.x + .45 + (i % 2) * .02, Y + 12.83 + i * .02, T.z + 1.05, 0, i * .1); g.box(.6, 1.3, .5, 0x8b979f, T.x - 1.3, Y + 12.65, T.z + 1.1, 0, .5); for (const y of [.35, .75, 1.1]) g.box(.3, .05, .52, INK, T.x - 1.26, Y + 12 + y, T.z + 1.05, 0, .5);
+    for (const x of [-1.5, 1.5]) g.bar(T.x + x, Y + 12, T.z + 1.75, T.x + x, Y + 15.5, T.z + 1.75, .07, WOOD); g.box(3.4, 1.1, .08, WOOD, T.x, Y + 14.9, T.z + 1.78); for (const x of [-61.4, -58.6]) post(g, x, 42.5, 3.2); g.box(3.2, 2.1, .08, WOOD, -60, Y + 2.15, 42.4); g.box(1.2, .03, .8, 0x8c2546, st[0].x, Y + .03, st[0].z - 1.2);
+  });
+  for (const f of [0, Math.PI]) W.add(at(sign(3.3, 1, (g, w, h) => { g.fillStyle = '#1b6ca8'; g.fillRect(0, 0, w, h); put(g, 'COMPLAINTS', w / 2, .7, .62, '#fff', 'center', 700, 3); }, 110), T.x, Y + 14.9, T.z + 1.78 + (f ? -.06 : .06), f));
+  board(3, 1.9, -60, 2.15, 42.34, Math.PI, (g, w, h, s) => { paper(g, w, h, 'Complaints, upstairs', '#1b6ca8'); list(g, w, (s?.rec.jump || []).slice(0, 3), v => v.toFixed(1) + ' s', 'Nobody has made it yet'); put(g, 'Start on the washing machine', .16, 1.76, .19, '#7a7466', 'left', 600, 2.7); });
+  MINI.goose = group(mesh('minigoose', g => { g.ball(.42, WHITE, 0, 0, 0, 1, .95, .9, 12); g.bar(0, .2, -.12, 0, .75, -.2, .1, WHITE, 9); g.ball(.18, WHITE, 0, .82, -.24); g.cyl(.03, .09, .3, 0xff8a1f, 0, .8, -.5, -Math.PI / 2, 0, 0); for (const x of [.12, -.12]) g.ball(.035, INK, x, .88, -.36); g.box(.12, .1, .06, 0xd8322a, 0, .32, -.33); g.cyl(.09, .02, .4, 0xd8322a, 0, .1, -.42, .15, 0, 0, 4); g.tor(.09, .015, INK, .1, .88, -.38); g.tor(.09, .015, INK, -.1, .88, -.38); g.cyl(.17, .17, .03, 0x2f8d54, 0, .95, -.3, .15, 0, 0, 14); })); at(MINI.goose, T.x + .2, Y + 12.9, T.z + 1.75); W.add(MINI.goose);
+  // ---- the long drop, and the paddock you land in
+  const L = A.loo; stat('miniloo', g => {
+    g.box(2.6, .3, 2.6, 0xbcb5a6, L.x + .2, Y + .15, L.z); for (let i = 0; i < 4; i++) g.box(2.62, .02, .04, 0x8d877a, L.x + .2, Y + .305, L.z - .9 + i * .6); g.cyl(.22, .3, .4, WHITE, L.x, Y + .5, L.z, 0, 0, 0, 14); g.cyl(.42, .26, .3, WHITE, L.x - .06, Y + .75, L.z, 0, 0, 0, 16); g.tor(.33, .08, 0xb97a45, L.x - .06, Y + .92, L.z, Math.PI / 2); g.cyl(.27, .27, .02, 0x37a7ff, L.x - .06, Y + .86, L.z, 0, 0, 0, 14); g.box(.07, .62, .62, 0xb97a45, L.x + .4, Y + 1.24, L.z, 0, 0, -.12);
+    g.bar(L.x + .62, Y + .3, L.z, L.x + .62, Y + 2.9, L.z, .07, 0xd9a441, 8); g.box(.5, .7, 1.1, WHITE, L.x + .7, Y + 3.1, L.z); g.box(.56, .1, 1.16, 0xd9dce0, L.x + .7, Y + 3.48, L.z); g.bar(L.x + .5, Y + 2.9, L.z + .5, L.x + .5, Y + 1.7, L.z + .5, .015, INK, 4); g.ball(.07, 0xd8322a, L.x + .5, Y + 1.65, L.z + .5); g.bar(L.x + .5, Y + 1.2, L.z - .8, L.x + .1, Y + 1.2, L.z - .8, .03, STEEL); g.cyl(.13, .13, .24, WHITE, L.x + .28, Y + 1.2, L.z - .8, 0, 0, Math.PI / 2, 12); g.box(.02, .4, .2, WHITE, L.x + .28, Y + 1.0, L.z - .92);
+    // cannon barrel round the back, and the pipe that brings you home
+    const P = A.pipe, U = 0x7a8b5a; g.cyl(.62, .62, 1.7, U, P.x, Y + .85, P.z, 0, 0, 0, 16); g.tor(.62, .13, 0x5f6e45, P.x, Y + 1.66, P.z, Math.PI / 2); g.cyl(.5, .5, .02, 0x1b1a17, P.x, Y + 1.7, P.z, 0, 0, 0, 16); g.bar(P.x, Y + .45, P.z, L.x + .8, Y + .45, L.z + .3, .3, U, 12); for (const x of [-1.35, 1.35]) post(g, -74 + x, 43.96, 3.1); g.box(3.2, 2.1, .08, WOOD, -74, Y + 2.15, 43.85);
+    // how far is far
+    for (let d = 10; d <= 90; d += 10) { const x = L.x - d; if (x > -93) continue; g.box(.35, .03, d % 20 ? 14 : 24, d % 20 ? 0x8fd06a : 0xf4f1e0, x, Y + .02, L.z); for (const z of [-12.4, 12.4]) if (!(d % 20)) g.bar(x, Y, L.z + z, x, Y + 2.6, L.z + z, .07, WHITE); }
+    for (let i = 0; i < 30; i++) { const x = rs(-176, -96), z = rs(20, 58); g.ball(rs(.14, .22), [WHITE, 0xffc91f, 0xd43d6b][i % 3], x, Y + .12, z, 1, .6, 1, 6); }
+  });
+  box(L.x + .2, L.z, 1.3, 1.3, .3, 1); box(L.x + .55, L.z, .3, .5, 3.5, 4); box(L.x - .06, L.z, .3, .3, .9, 1); S.push({ x: A.pipe.x, z: A.pipe.z, r: .62, y: Y + 1.7, h: 2 });
+  for (let d = 20; d <= 80; d += 20) for (const z of [-12.4, 12.4]) { if (L.x - d > -93) continue; W.add(at(sign(2.2, 1, (g, w, h) => { g.fillStyle = '#d8322a'; g.fillRect(0, 0, w, h); put(g, d + ' m', w / 2, .74, .7, '#fff', 'center', 700, 2); }, 50), L.x - d + .1, Y + 3, L.z + z, FACE.py)); }
+  board(3, 1.9, -74, 2.15, 43.79, Math.PI, (g, w, h, s) => { paper(g, w, h, 'The long drop', '#8c2546'); list(g, w, (s?.rec.loo || []).slice(0, 3), v => v.toFixed(1) + ' m', 'Vacant'); put(g, 'There is a pool. Aim for the pool', .16, 1.76, .19, '#7a7466', 'left', 600, 2.7); });
+  MINI.poolM = mesh('minipool', g => { g.cyl(2.2, 2.2, .5, 0x37a7ff, 0, .25, 0, 0, 0, 0, 22); g.tor(2.2, .2, 0xffc91f, 0, .5, 0, Math.PI / 2); g.tor(2.2, .2, 0xd8322a, 0, .18, 0, Math.PI / 2); g.cyl(2.05, 2.05, .04, 0x6fd0ff, 0, .49, 0, 0, 0, 0, 22); g.cyl(.9, .9, .05, 0xbfe6fa, .3, .49, -.2, 0, 0, 0, 14); g.ball(.24, 0xffc91f, 1.1, .7, .6); g.ball(.15, 0xffc91f, 1.2, .98, .6); g.cyl(.01, .07, .14, 0xff8a1f, 1.38, .97, .6, 0, 0, -Math.PI / 2); g.bar(-2.3, 0, 0, -2.3, 6.5, 0, .06, WHITE); g.box(.05, .9, 1.5, 0xd8322a, -2.3, 6, .75); }, true, true); W.add(MINI.poolM);
+  const bounce = (x, z, y, r, o, s = 1, moo = false) => { o.scale.setScalar(s); at(o, x, Y + (moo ? 1.75 : 0), z, moo ? 1 : 0); W.add(o); MINI.bouncy.push({ x, z, y, r, o, s, moo }); };
+  bounce(L.x - 36, 45.5, 2.6, 2, mesh('f:cow', FOE_GEO.cow), 1.2, true); bounce(L.x - 47, 30, 2.6, 2, mesh('f:cow', FOE_GEO.cow), 1.2, true); const mat = g => { for (let k = 0; k < 2; k++) { g.box(3.2, .5, 3.6, 0xf3eee3, k * .1, .27 + k * .52, 0, 0, k * .12); for (let i = -3; i < 4; i++) g.box(3.22, .51, .12, k ? 0xe58793 : 0x8fb7dd, k * .1, .27 + k * .52, i * .5, 0, k * .12); } }; bounce(L.x - 58, 38, 1.1, 2.1, mesh('minimat', mat)); bounce(L.x - 70, 46, 1.1, 2.1, mesh('minimat', mat)); bounce(L.x - 68, 31, 1.1, 2.1, mesh('minimat', mat));
+  // ---- what you hold: these sit in front of the camera
+  const tool = MINI.tool = group(), gauge = MINI.gauge = group(); MINI.handPick = mesh('minipick', MINI.pickGeo, false); MINI.handPick.scale.setScalar(.55); MINI.handMallet = mesh('minimallet', MINI.malletGeo, false); MINI.handMallet.scale.setScalar(.5); tool.add(MINI.handPick, MINI.handMallet);
+  MINI.water = mesh('miniwater', g => g.box(.07, .4, .03, 0x37a7ff), false); MINI.water.position.z = .03; gauge.add(mesh('minigauge', g => { g.box(.12, .46, .03, WHITE); g.box(.08, .41, .032, 0x2a2a30); g.box(.16, .04, .05, 0xd9a441, 0, .24, 0); g.box(.16, .04, .05, 0xd9a441, 0, -.24, 0); for (let i = 1; i < 5; i++) g.box(.03, .008, .04, 0xd8322a, .055, -.2 + i * .08, .01); }, false), MINI.water); scene.add(tool, gauge); tool.visible = gauge.visible = false; tool.turn = Math.PI / 2 - .25;
+}
+if (DEBUG) window.MINI = MINI;
 
 // ============================================================ PLAYING ONLINE
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', LAG = DEBUG ? +(new URLSearchParams(location.search).get('lag') || 0) : 0;
@@ -2652,6 +3176,7 @@ function aimAt() {       // what the crosshair is on
   }
 }
 function walkAbout(dt) {
+  if (MINI.walk(dt)) return;       // out the back
   const k = me.keys, on = playing() && !CLOSET.on && me.stun <= 0; me.stun -= dt;
   let f = on ? (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) : 0, r = on ? (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) : 0; const l = Math.hypot(f, r) || 1; f /= l; r /= l;
   const h = held(), sp = h && SCRAP[h.kind].heavy && h.holders.length < 2 ? 2.1 : 6.4, c = Math.cos(me.yaw), s = Math.sin(me.yaw);
@@ -2774,11 +3299,11 @@ function frame(dt) {
   beam.visible = hp?.h === 'abduction'; if (beam.visible) { beam.position.set(R.position.x, R.position.y + 11 + 40 * (1 - hk), R.position.z); beam.children[0].rotation.y = now / 200; beam.children[1].material.opacity = .16 + .1 * Math.sin(now / 60); }
   if (flying) weather(dt, v, hd);
   sky.position.copy(camera.position); stars.position.copy(camera.position); for (const c of clouds) { const u = c.userData; c.visible = sp < .5; c.position.set(cx - 150 + (((u.x * 1.1 - cx) % 900) + 900) % 900, u.y, u.z); }
-  const f = inYard || ph === 'title' ? (_p.set(clamp(camera.position.x, -40, -8), YARD, 17)) : _p.copy(R.position); sun.target.position.copy(f); sun.position.set(f.x - 38, f.y + 78, f.z + 34); renderer.shadowMap.needsUpdate = true;
+  const f = inYard || ph === 'title' ? (_p.set(clamp(camera.position.x, -80, -8), YARD, 17)) : _p.copy(R.position); sun.target.position.copy(f); sun.position.set(f.x - 38, f.y + 78, f.z + 34); renderer.shadowMap.needsUpdate = true;
   if (flying && stallOf(v) > .84) { C.shake = Math.max(C.shake, stallOf(v) > 1 ? .42 : .26); if ((C.kazoo = (C.kazoo || 0) - dt) < 0) { C.kazoo = .2; SND.kazoo(stallOf(v) > 1); } }
   windSound(v, flying); if (flying && (C.creak = (C.creak ?? 2) - dt) < 0) { C.creak = rnd(.5, 1.2) * Math.max(.5, v.hp * .8); SND.creak(); }
   if (ph !== 'flight' && warm.length) { const [z, n] = warm.shift(); landGeo(z, n); }
-  hud(dt, v); renderer.render(scene, camera);
+  MINI.frame(dt); hud(dt, v); renderer.render(scene, camera);
 }
 const mix2 = (a, b, k) => a + (b - a) * k;
 function weather(dt, v, hd) {        // what is blowing past, and the name of the place when you arrive
@@ -2871,7 +3396,7 @@ $('name').focus();
 if (DEBUG) {
   const d = document.createElement('div'); d.id = 'debug'; d.innerHTML = 'Money <input id="dm" type="number" value="500"> Start at <input id="dx" type="number" value="0"> m Jobs <input id="dj" placeholder="all"> <button type="button">Set</button>'; $('ui').append(d);
   d.querySelector('button').onclick = e => { H.bank = Math.max(0, +$('dm').value || 0); H.startX = +$('dx').value || 0; const j = $('dj').value.toUpperCase().replace(/[^PWTC]/g, ''); H.force = j ? [...j] : null; H.manual = !!j; if (H.on) { dealJobs(); sendLobby(); } e.target.blur(); };
-  window.LAP = { sendPlane, sendLobby, CLOSET, WEAR, owns, closetOpen, cleanWear, halfWide, scenePlane: plane, SONG, solidAt, ghost, labelOf, posOf, roomFor, stuckOn, blockedBy, sayBalance, Geo, HULL_GEO, ENGINE_GEO, TAIL_GEO, FEATS, got, TUNE, AIR, FUSE, UPGRADES, ZONES, HAPPEN, SPAWN, happen, slotOpen, SHOP, Plane, forecast, touchdown, rollPile, unlocked, LORE, foeMesh, scrapMesh, trampMesh, cashMesh, THREE, Bean, H, C, me, look, plane, V, scene, camera, renderer, handleInput, send, view, hostTick, enter, newRun, step, hit, SCRAP, foePos, FOES, recv, frame, startBuild, yardMesh, S };
+  window.LAP = { MINI, MINI_AT, sendPlane, sendLobby, CLOSET, WEAR, owns, closetOpen, cleanWear, halfWide, scenePlane: plane, SONG, solidAt, ghost, labelOf, posOf, roomFor, stuckOn, blockedBy, sayBalance, Geo, HULL_GEO, ENGINE_GEO, TAIL_GEO, FEATS, got, TUNE, AIR, FUSE, UPGRADES, ZONES, HAPPEN, SPAWN, happen, slotOpen, SHOP, Plane, forecast, touchdown, rollPile, unlocked, LORE, foeMesh, scrapMesh, trampMesh, cashMesh, THREE, Bean, H, C, me, look, plane, V, scene, camera, renderer, handleInput, send, view, hostTick, enter, newRun, step, hit, SCRAP, foePos, FOES, recv, frame, startBuild, yardMesh, S };
 }
 
 // ============================================================ MAIN LOOP
