@@ -128,7 +128,7 @@
 import * as THREE from 'three';
 
 // ============================================================ SETTINGS
-const VERSION = '1.10';
+const VERSION = '1.10.1';
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const SAVE_KEY = DEBUG ? 'legally-a-plane-debug' : 'legally-a-plane-v1';
 const STAGE = 700, FINISH = 7000, YARD = 37, DT = 1 / 60;
@@ -2879,11 +2879,11 @@ const SURF = { stages: [], G: 18, CAP: .85, R: .5, v: [0, 0, 0], st: 0, t: 0, go
     if (MINI.mode !== 'surf') { SURF.q = SURF.o = null; return; } SURF.q = [me.x, me.y, me.z]; const k = SURF.acc / SURF.T, o = SURF.o; me.x = o[0] + (me.x - o[0]) * k; me.y = o[1] + (me.y - o[1]) * k; me.z = o[2] + (me.z - o[2]) * k;
   },
   floor(S0) { const L = S0.line; while (SURF.li < L.length - 1 && (L[SURF.li][0] - me.x) * cs(L[SURF.li][3]) + (L[SURF.li][2] - me.z) * sn(L[SURF.li][3]) < 0) SURF.li++; return L[SURF.li][1] - 24; },
-  enter() { if (held()) { if ((SURF.nag || 0) < performance.now()) { SURF.nag = performance.now() + 3000; MINI.tellMe('Hands free, please', 'You cannot surf with that.'); } return; } MINI.mode = 'surf'; MINI.run = null; SURF.start(0, true); SURF.falls = 0; MINI_SND.flush(); MINI.tellMe('Surf', 'Hold A or D into the ramp. Never W. Steer with the mouse.\nTap Space or scroll as you land to keep your speed. E takes you home.', 7); },
+  enter() { if (held()) { if ((SURF.nag || 0) < performance.now()) { SURF.nag = performance.now() + 3000; MINI.tellMe('Hands free, please', 'You cannot surf with that.'); } return; } MINI.mode = 'surf'; MINI.run = null; SURF.start(0, true); SURF.falls = 0; MINI_SND.flush(); MINI.tellMe('Surf', 'Hold A or D into the ramp. Never W. Steer with the mouse.\nHold Space to keep hopping and keep your speed. E takes you home.', 7); },
   leave(q) { if (MINI.mode !== 'surf') return; MINI.mode = null; SURF.q = SURF.o = null; me.x = SURF.door.x + 2.6; me.y = YARD; me.z = SURF.door.z; me.vy = 0; me.yaw = 0; me.pitch = 0; MINI.kx = MINI.kz = 0; MINI.g = true; if (!q) SND.boing(); },
   move(h) {
     const S0 = SURF.stages[SURF.st], k = me.keys, on = playing() && me.stun <= 0, v = SURF.v; let f = on ? (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) : 0, r = on ? (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) : 0; const l = Math.hypot(f, r) || 1, c = cs(me.yaw), s = sn(me.yaw), wx = (c * f - s * r) / l, wz = (s * f + c * r) / l, any = f || r;
-    SURF.jb -= h; if (SURF.g) {
+    SURF.jb -= h; if (on && k.Space && (!any || Math.hypot(v[0], v[2]) > 5.6)) SURF.jb = Math.max(SURF.jb, .05); if (SURF.g) {      // holding Space hops for you in here, once you have a run up
       if (on && SURF.jb > 0) { v[1] = 5.6; SURF.g = false; SURF.jb = 0; SURF.n = SURF.gt <= 1 && SURF.flew > .2 ? SURF.n + 1 : 0; if (SURF.n) hopTick(SURF.n); SURF.flew = 0; }
       else { const q = Math.max(0, 1 - 4.5 * h); v[0] *= q; v[2] *= q; if (++SURF.gt > 2) SURF.n = 0; if (any) { const add = Math.min(6.6 - (v[0] * wx + v[2] * wz), 66 * h); if (add > 0) { v[0] += wx * add; v[2] += wz * add; } } else if (Math.hypot(v[0], v[2]) < .4) v[0] = v[2] = 0; }
     } else { SURF.gt = 0; SURF.flew = (SURF.flew || 0) + h; if (any) { const add = SURF.CAP - (v[0] * wx + v[2] * wz); if (add > 0) { v[0] += wx * add; v[2] += wz * add; } } }
@@ -3389,7 +3389,7 @@ MINI.load();
   for (const f of [0, Math.PI]) W.add(at(sign(3.3, 1, (g, w, h) => { g.fillStyle = '#1b6ca8'; g.fillRect(0, 0, w, h); put(g, 'COMPLAINTS', w / 2, .7, .62, '#fff', 'center', 700, 3); }, 110), T.x, Y + 14.9, T.z + 1.78 + (f ? -.06 : .06), f));
   { const D = SURF.door; stat('surfdoor', g => { g.box(.5, .3, 3.4, 0xf6f1e1, D.x, Y + .1, D.z); for (const z of [1.45, -1.45]) { g.ball(.42, 0xf5a13a, D.x, Y + .35, D.z + z, 1, .5, 1); g.box(.22, 3.4, .34, z > 0 ? 0x2f8fe0 : 0xe0569a, D.x, Y + 1.8, D.z + z); } g.box(.24, .4, 3.3, 0xffc91f, D.x, Y + 3.5, D.z); g.add(new THREE.CapsuleGeometry(.42, 2.6, 4, 12), 0xff7fb8, D.x - .1, Y + 4.3, D.z, PI / 2, 0, 0, .22, 1, 1); g.box(.12, .06, 3.2, WHITE, D.x + .02, Y + 4.3, D.z); });
     const w = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x57d0ff, transparent: true, opacity: .75, side: THREE.DoubleSide })); at(w, D.x, Y + 1.8, D.z, PI / 2); W.add(w); SURF.glass = w; }
-  board(3, 1.9, -89.4, 2.0, 23.2, PI / 2, (g, w, h, s) => { paper(g, w, h, 'Surf', '#2f8fe0'); list(g, w, (s?.rec.surf6 || []).slice(0, 3), v => v.toFixed(1) + ' s', 'Six stages. Nobody yet'); put(g, 'A or D into the ramp, never W. Tap Space as you land to hop', .16, 1.76, .19, '#7a7466', 'left', 600, 2.7); });
+  board(3, 1.9, -89.4, 2.0, 23.2, PI / 2, (g, w, h, s) => { paper(g, w, h, 'Surf', '#2f8fe0'); list(g, w, (s?.rec.surf6 || []).slice(0, 3), v => v.toFixed(1) + ' s', 'Six stages. Nobody yet'); put(g, 'A or D into the ramp, never W. Hold Space to hop', .16, 1.76, .19, '#7a7466', 'left', 600, 2.7); });
   board(3, 1.9, -60, 2.15, 42.34, Math.PI, (g, w, h, s) => { paper(g, w, h, 'Complaints, upstairs', '#1b6ca8'); list(g, w, (s?.rec.jump || []).slice(0, 3), v => v.toFixed(1) + ' s', 'Nobody has made it yet'); put(g, 'Start on the washing machine', .16, 1.76, .19, '#7a7466', 'left', 600, 2.7); });
   MINI.goose = group(mesh('minigoose', g => { g.ball(.42, WHITE, 0, 0, 0, 1, .95, .9, 12); g.bar(0, .2, -.12, 0, .75, -.2, .1, WHITE, 9); g.ball(.18, WHITE, 0, .82, -.24); g.cyl(.03, .09, .3, 0xff8a1f, 0, .8, -.5, -Math.PI / 2, 0, 0); for (const x of [.12, -.12]) g.ball(.035, INK, x, .88, -.36); g.box(.12, .1, .06, 0xd8322a, 0, .32, -.33); g.cyl(.09, .02, .4, 0xd8322a, 0, .1, -.42, .15, 0, 0, 4); g.tor(.09, .015, INK, .1, .88, -.38); g.tor(.09, .015, INK, -.1, .88, -.38); g.cyl(.17, .17, .03, 0x2f8d54, 0, .95, -.3, .15, 0, 0, 14); })); at(MINI.goose, T.x + .2, Y + 12.9, T.z + 1.75); W.add(MINI.goose);
   // ---- the long drop, and the paddock you land in
