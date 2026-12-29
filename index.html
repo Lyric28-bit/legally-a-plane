@@ -130,7 +130,7 @@
 import * as THREE from 'three';
 
 // ============================================================ SETTINGS
-const VERSION = '1.15';
+const VERSION = '1.16';
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const SAVE_KEY = DEBUG ? 'legally-a-plane-debug' : 'legally-a-plane-v1';
 const STAGE = 700, FINISH = 7000, YARD = 37, DT = 1 / 60;
@@ -1382,29 +1382,29 @@ function hostTick(dt) {
 const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _m = new THREE.Matrix4();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _col = new THREE.Color();
+const _m3 = new THREE.Matrix3(), _tri = new Float64Array(9), _prim = new Map(), prim = (k, a, b, c, d, e) => { const id = k.name + a + ',' + b + ',' + c + ',' + d + ',' + e; let g = _prim.get(id); if (!g) { if (_prim.size > 900) _prim.clear(); _prim.set(id, g = new k(a, b, c, d, e)); } return g; };
 class Geo {
   constructor() { this.p = []; this.n = []; this.c = []; this.base = null; }
   add(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, smooth = false) {
     _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
     if (this.base) _m.premultiply(this.base);
-    const src = g.index ? g.toNonIndexed() : g, P = src.attributes.position, N = src.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(_m);
-    _col.setHex(color);
-    for (let i = 0; i < P.count; i += 3) {
-      _a.fromBufferAttribute(P, i).applyMatrix4(_m); _b.fromBufferAttribute(P, i + 1).applyMatrix4(_m); _c.fromBufferAttribute(P, i + 2).applyMatrix4(_m);
-      this.p.push(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z, _c.x, _c.y, _c.z);
-      if (smooth) for (let k = 0; k < 3; k++) { _n.fromBufferAttribute(N, i + k).applyMatrix3(nm).normalize(); this.n.push(_n.x, _n.y, _n.z); }
-      else { _n.subVectors(_b, _a).cross(_c.sub(_a)).normalize(); for (let k = 0; k < 3; k++) this.n.push(_n.x, _n.y, _n.z); }
-      for (let k = 0; k < 3; k++) this.c.push(_col.r, _col.g, _col.b);
+    const I = g.index?.array, P = g.attributes.position.array, N = smooth ? g.attributes.normal.array : null, n = I ? I.length : P.length / 3, e = _m.elements, [m0, m1, m2, , m4, m5, m6, , m8, m9, m10, , m12, m13, m14] = e, q = smooth ? _m3.getNormalMatrix(_m).elements : null, V = _tri, op = this.p, on = this.n, oc = this.c;
+    _col.setHex(color); const cr = _col.r, cg = _col.g, cb = _col.b;
+    for (let i = 0; i + 2 < n; i += 3) {
+      for (let k = 0; k < 3; k++) { const o = (I ? I[i + k] : i + k) * 3, X = P[o], Y = P[o + 1], Z = P[o + 2]; V[k * 3] = m0 * X + m4 * Y + m8 * Z + m12; V[k * 3 + 1] = m1 * X + m5 * Y + m9 * Z + m13; V[k * 3 + 2] = m2 * X + m6 * Y + m10 * Z + m14; }
+      op.push(V[0], V[1], V[2], V[3], V[4], V[5], V[6], V[7], V[8]); oc.push(cr, cg, cb, cr, cg, cb, cr, cg, cb);
+      if (smooth) for (let k = 0; k < 3; k++) { const o = (I ? I[i + k] : i + k) * 3, X = N[o], Y = N[o + 1], Z = N[o + 2], a = q[0] * X + q[3] * Y + q[6] * Z, b = q[1] * X + q[4] * Y + q[7] * Z, c = q[2] * X + q[5] * Y + q[8] * Z, l = 1 / (Math.sqrt(a * a + b * b + c * c) || 1); on.push(a * l, b * l, c * l); }
+      else { const ax = V[3] - V[0], ay = V[4] - V[1], az = V[5] - V[2], bx = V[6] - V[0], by = V[7] - V[1], bz = V[8] - V[2], a = ay * bz - az * by, b = az * bx - ax * bz, c = ax * by - ay * bx, l = 1 / (Math.sqrt(a * a + b * b + c * c) || 1), u = a * l, v = b * l, w = c * l; on.push(u, v, w, u, v, w, u, v, w); }
     }
     return this;
   }
-  box(w, h, d, c, ...t) { return this.add(new THREE.BoxGeometry(w, h, d), c, ...t); }
-  cyl(rt, rb, h, c, x, y, z, rx, ry, rz, seg = 10) { return this.add(new THREE.CylinderGeometry(rt, rb, h, seg), c, x, y, z, rx, ry, rz); }
-  ball(r, c, x, y, z, sx = 1, sy = 1, sz = 1, seg = 10) { return this.add(new THREE.SphereGeometry(r, seg, Math.max(5, seg * .7 | 0)), c, x, y, z, 0, 0, 0, sx, sy, sz); }
-  smooth(r, c, x, y, z, sx = 1, sy = 1, sz = 1) { return this.add(new THREE.SphereGeometry(r, 18, 12), c, x, y, z, 0, 0, 0, sx, sy, sz, true); }
-  rock(r, c, x, y, z, sx = 1, sy = 1, sz = 1, d = 0) { return this.add(new THREE.IcosahedronGeometry(r, d), c, x, y, z, x, z, 0, sx, sy, sz); }
-  lump(r, c, x, y, z, sx = 1, sy = 1, sz = 1, d = 1) { return this.add(new THREE.IcosahedronGeometry(r, d), c, x, y, z, 0, 0, 0, sx, sy, sz); }   // a rock that lies flat
-  tor(R, r, c, x, y, z, rx, ry, rz, arc = 6.2832) { return this.add(new THREE.TorusGeometry(R, r, 6, 14, arc), c, x, y, z, rx, ry, rz); }
+  box(w, h, d, c, ...t) { return this.add(prim(THREE.BoxGeometry, w, h, d), c, ...t); }
+  cyl(rt, rb, h, c, x, y, z, rx, ry, rz, seg = 10) { return this.add(prim(THREE.CylinderGeometry, rt, rb, h, seg), c, x, y, z, rx, ry, rz); }
+  ball(r, c, x, y, z, sx = 1, sy = 1, sz = 1, seg = 10) { return this.add(prim(THREE.SphereGeometry, r, seg, Math.max(5, seg * .7 | 0)), c, x, y, z, 0, 0, 0, sx, sy, sz); }
+  smooth(r, c, x, y, z, sx = 1, sy = 1, sz = 1) { return this.add(prim(THREE.SphereGeometry, r, 18, 12), c, x, y, z, 0, 0, 0, sx, sy, sz, true); }
+  rock(r, c, x, y, z, sx = 1, sy = 1, sz = 1, d = 0) { return this.add(prim(THREE.IcosahedronGeometry, r, d), c, x, y, z, x, z, 0, sx, sy, sz); }
+  lump(r, c, x, y, z, sx = 1, sy = 1, sz = 1, d = 1) { return this.add(prim(THREE.IcosahedronGeometry, r, d), c, x, y, z, 0, 0, 0, sx, sy, sz); }   // a rock that lies flat
+  tor(R, r, c, x, y, z, rx, ry, rz, arc = 6.2832) { return this.add(prim(THREE.TorusGeometry, R, r, 6, 14, arc), c, x, y, z, rx, ry, rz); }
   prism(w, h, d, c, x, y, z, ry = 0) {   // gable roof: ridge along local z
     const a = w / 2, b = d / 2, v = [[-a, 0, -b], [a, 0, -b], [0, h, -b], [-a, 0, b], [a, 0, b], [0, h, b]];
     const f = [0, 2, 1, 3, 4, 5, 0, 3, 5, 0, 5, 2, 1, 2, 5, 1, 5, 4, 0, 1, 4, 0, 4, 3];
@@ -2627,7 +2627,8 @@ const bestSign = sign(9, 2, (g, w, h, b) => { g.fillStyle = '#d8322a'; g.fillRec
 
 // ground chunks
 const chunks = new Map(), chunkPool = [], landGeo = (z, v) => geo(`land${z}/${v}`, g => LAND[z](g, seeded(z * 31 + v * 7 + 1)));
-const warm = []; for (let z = 0; z < ZONES.length; z++) for (let v = 0; v < 6; v++) warm.push([z, v]);
+const warm = []; for (let z = 0; z < ZONES.length; z++) for (let v = 0; v < 6; v++) warm.push(() => landGeo(z, v), () => topsOf(z, v));
+function warmUp(ms) { const t = performance.now(); while (warm.length && performance.now() - t < ms) warm.shift()(); }      // things made ahead of time, a few milliseconds a frame, never in the air
 function updateLand(x) {
   const a = Math.max(0, Math.floor((x - 130) / 100)), b = Math.floor((x + 760) / 100);
   for (const [i, m] of chunks) if (i < a || i > b) { m.visible = false; chunkPool.push(m); chunks.delete(i); }
@@ -4006,6 +4007,29 @@ function MB_drawRoute(g, w, h, L, info) {
   put(g, info?.mars ? 'Been there' : '3000 m', 1.86, 2.72, .18, '#ff8d7a', 'center'); put(g, '600 m', 1.2, 1.76, .17, '#ff8d7a', 'center'); put(g, 'You are here', .52, 1.87, .17, '#ffd75e', 'center');
 }
 
+// The two boards everybody reads before their first launch
+const MB_WHERE = { nose: ['On the nose', '#c23a2b', 'Just one'], cap: ['Sit in it', '#9a5a10', 'You need one'], side: ['On the sides', '#2f7d45', 'Up to four'], stage: ['Stages', '#1b6ca8', 'Up to three, stacked'] };
+function MB_drawParts(g, w, h) {
+  g.fillStyle = '#f6f1e1'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1a17'; g.fillRect(0, 0, w, .72); put(g, 'What goes on a rocket, and where', .3, .52, .46, '#ffc91f');
+  const X = 1.75, C = k => MB_WHERE[k][1], box = (c, x, y, a, b) => { g.fillStyle = '#1b1a17'; g.fillRect(x - .05, y - .05, a + .1, b + .1); g.fillStyle = c; g.fillRect(x, y, a, b); };
+  g.fillStyle = '#1b1a17'; g.beginPath(); g.moveTo(X - .5, 1.7); g.lineTo(X, .9); g.lineTo(X + .5, 1.7); g.fill(); g.fillStyle = C('nose'); g.beginPath(); g.moveTo(X - .4, 1.65); g.lineTo(X, 1.0); g.lineTo(X + .4, 1.65); g.fill();
+  box(C('cap'), X - .5, 1.74, 1, .94); for (const e of [-1, 1]) for (const y of [1.78, 2.26]) box(C('side'), X + e * .74 - .17, y, .34, .38);
+  for (let i = 0; i < 3; i++) { box(C('stage'), X - .5, 2.78 + i * .68, 1, .58); put(g, String(3 - i), X, 3.2 + i * .68, .4, '#fff', 'center'); } g.fillStyle = '#ff8a1f'; g.beginPath(); g.moveTo(X - .3, 4.84); g.lineTo(X, 5.3); g.lineTo(X + .3, 4.84); g.fill();
+  put(g, 'fires last', X + .62, 3.17, .19, '#1b1a17', 'left', 600); put(g, 'fires first', X + .62, 4.53, .19, '#1b1a17', 'left', 600);
+  [['cap', 3.6, 3.15], ['stage', 6.95, 3.4], ['side', 10.55, 3.05], ['nose', 13.8, 2.95]].forEach(([f, x, wide]) => { const [n, c, k] = MB_WHERE[f]; g.fillStyle = c; g.fillRect(x, .94, wide, .62); put(g, n, x + .1, 1.38, .36, '#fff', 'left', 700, wide * .52); put(g, k, x + wide - .1, 1.36, .22, '#fff', 'right', 600, wide * .42); let y = 1.96; for (const p in MPART) if (MPART[p].fits === f) { put(g, MP_INFO[p].name, x, y, .32, c, 'left', 700, wide); put(g, MPART[p].does, x, y + .25, .23, '#1b1a17', 'left', 600, wide); y += .63; } });
+  ['Heavy stages go at the bottom. Two the same in one spot make a Double, then a Triple.', 'Tape everything, or it falls off.'].forEach((t, i) => put(g, t, i ? 13.8 : 6.95, i ? 4.42 : 6.02, .26, '#1b1a17', 'left', 700, i ? 2.95 : 9.7));
+}
+function MB_drawJobs(g, w, h) {
+  g.fillStyle = '#ffc91f'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1a17'; g.fillRect(0, 0, w, .72); put(g, 'Who does what in the rocket', .3, .52, .46, '#ffc91f'); put(g, 'Your job is on the green board', w - .3, .5, .3, '#fff', 'right', 600);
+  [['Stoker', '#d8322a', [['Q  E', 'one, then the other'], ['', 'Press on the green bar. In time,'], ['', 'the stages push much harder'], ['', 'Too fast and it boils over'], ['', 'Stages all gone? You heat the kettle']]],
+   ['Stages', '#1b6ca8', [['Space', 'drop the empty stage'], ['', 'Leave it and it jams. Mash Space'], ['', 'No stages left: Space lets the'], ['', 'kettle go. Wait for the green'], ['Hold G', 'patch a leak']]],
+   ['Pilot', '#2f7d45', [['W  S', 'nose down, nose up'], ['A  D', 'left, right'], ['', 'Dial: put the white dot in the green'], ['', 'and the planet flings you on'], ['', 'Red cans are water for the kettle']]],
+   ['Airlock', '#6a3fa0', [['Click', 'throw junk. Hits pay'], ['', 'It shoves you the other way, so'], ['', 'throw it out the back to go faster'], ['Right', 'click hooks things in'], ['', 'Cans, crates and more junk']]],
+   ['Spacewalker', '#c2571a', [['W  S', 'up and down the hull'], ['A  D', 'round it'], ['Click', 'swing the frying pan'], ['', 'Visitors steal junk and water'], ['', 'Three whacks shuts a leak']]]].forEach(([name, c, rows], i) => {
+    const x = .3 + i * 3.68; g.fillStyle = c; g.fillRect(x, .92, 3.42, .56); put(g, name, x + .14, 1.33, .4, '#fff'); rows.forEach(([a, b], k) => { const y = 2.02 + k * .56; if (a) put(g, a, x + .05, y, .32, c, 'left', 700, 1); put(g, b, x + (a ? 1.12 : .05), y, a ? .26 : .235, '#1b1a17', 'left', a ? 700 : 600, a ? 2.3 : 3.35); });
+  });
+  put(g, 'C swaps the camera. Two friends share four jobs, a fifth goes outside. Alone, you get the four and the stoking looks after itself.', .3, h - .16, .22, '#1b1a17', 'left', 600);
+}
 function MB_base() {
   const root = group(), h = MB_h, boxes = [], pad = { x: 9, z: 0, top: 1.1 }, W = { x: -15, z: -8 }, box = (x, z, w, d) => boxes.push({ x, z, w, d });
   const face = (x, z, tx = -9, tz = 7) => Math.atan2(tx - x, tz - z), R1 = [-17.6, 4.1], R2 = [-13.9, .1], DESK = { x: 3, z: -9 }, LOO = { x: -19, z: 9, a: .43 }, HOIST = [-7.2, -13.8], FL = [[4.7, -5.3], [4.9, 5.6]];
@@ -4050,7 +4074,7 @@ function MB_base() {
     // start button
     { const { x, z } = spots.start, y = h(x, z); g.box(.8, 1, .8, 0xffc91f, x, y + .5, z); g.box(.84, .16, .84, INK, x, y + .2, z); g.cyl(.3, .34, .14, INK, x, y + 1.05, z, 0, 0, 0, 16); MB_on(g, MB_at(x, y, z, face(x, z)), k => { for (const s of [-.86, .86]) k.box(.08, 2.3, .08, WOOD, s, 1.15, -.55); k.box(2, .58, .06, WOOD, 0, 2.0, -.5); }); box(x, z, .5, .5); }
     // boulders sit in the ground, not on it
-    for (const [x, z, s, f] of [[23, 13, 1.9, .8], [25.2, 11.6, 1.1, .7], [24.5, -5.5, 1.5, .9], [15.6, -18, 2.2, .75], [18, -19.6, 1.2, .8], [-1.8, -17.6, 1.3, .8], [-24.5, -9.6, 1.7, .8], [-28.5, 7, 2.1, .7], [-26.6, 8.6, 1, .8], [-14, 18.5, 1.6, .75], [10.5, 21, 1.4, .8], [9.6, 30.5, 2.3, .8], [30.5, -15, 2.4, .75], [-7, -30, 2.4, .75], [-22, 27, 2, .8], [31, 17, 1.7, .9], [3, -31, 1.7, .8]]) {
+    for (const [x, z, s, f] of [[23, 13, 1.9, .8], [25.2, 11.6, 1.1, .7], [24.5, -5.5, 1.5, .9], [15.6, -18, 2.2, .75], [18, -19.6, 1.2, .8], [-1.8, -17.6, 1.3, .8], [-24.5, -9.6, 1.7, .8], [-28.5, 7, 2.1, .7], [-26.6, 8.6, 1, .8], [-29, 19, 1.6, .75], [10.5, 21, 1.4, .8], [9.6, 30.5, 2.3, .8], [30.5, -15, 2.4, .75], [-7, -30, 2.4, .75], [-22, 27, 2, .8], [31, 17, 1.7, .9], [3, -31, 1.7, .8]]) {
       const y = h(x, z), a = q(6.28); MB_on(g, MB_at(x, y + s * f * .42, z, a, q(-.2, .2), q(-.2, .2)), k => { k.lump(s, LIL[(x * 3 + 99 | 0) % 3], 0, 0, 0, 1.15, f, .9, 1); k.lump(s * .55, LIL[1], s * .85, -s * .3, s * .35, 1, f, 1.1, 1); }); if (Math.hypot(x, z) < 38) box(x, z, s * 1.05, s * .95); }
     for (let i = 0; i < 300; i++) { const a = q(6.28), r = Math.sqrt(q(20, 2100)), x = r * Math.cos(a), z = r * Math.sin(a), s = q(.05, .19) * (r > 34 ? 3 : 1); if (Math.hypot(x - 9, z) < 5 || Math.hypot(x + 1, z - 13) < 5.6) continue; g.rock(s, LIL[i % 4], x, h(x, z) + s * .25, z, 1.2, .75, 1); }
     for (let i = 0; i < 34; i++) { const a = i * .185 + q(.1), r = q(41, 46), x = r * Math.cos(a), z = r * Math.sin(a), s = q(.8, 2.3); g.lump(s, LIL[i % 4], x, h(x, z) + s * .1, z, q(.8, 1.3), q(.6, 1.1), q(.8, 1.2)); }
@@ -4129,6 +4153,12 @@ function MB_base() {
   { const dibs = (g, w, H) => { g.fillStyle = '#2fb8a6'; g.fillRect(0, 0, w, H); g.fillStyle = '#f6f1e1'; for (let i = 0; i < 6; i++) g.fillRect(i * w / 6, H - .17, w / 12, .17); put(g, 'DIBS', w / 2, .8, .74, '#fff', 'center', 700, w - .2); }, y = h(5.6, 8.6) + 3.66, c = .95 * Math.cos(1.4), s = .95 * Math.sin(1.4); hang(MB_board(1.86, 1.15, dibs, 130), 5.6 + c, y, 8.6 + s, -1.4, .008); hang(MB_board(1.86, 1.15, dibs, 130), 5.6 + c, y, 8.6 + s, Math.PI - 1.4, .008); }
   hang(MB_board(1.3, .66, (g, w, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, H); put(g, 'HOME BRAND', w / 2, .29, .24, '#1b1a17', 'center', 700, 1.2); put(g, 'ROCKET FUEL', w / 2, .53, .22, '#d8322a', 'center', 700, 1.2); }, 200), 7.6, .42, -4.7, .25 + Math.PI, .511); hang(MB_board(1.3, .66, (g, w, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, H); put(g, 'HOME BRAND', w / 2, .29, .24, '#1b1a17', 'center', 700, 1.2); put(g, 'ROCKET FUEL', w / 2, .53, .22, '#d8322a', 'center', 700, 1.2); }, 200), 7.6 - Math.cos(.25) * .762, .42, -4.7 + Math.sin(.25) * .762, .25 - Math.PI / 2).scale.setScalar(.74);
   const roster = hang(MB_board(4.2, 2.8, MB_drawRoster, 170, 0xe6e6e6), R1[0], 2.05, R1[1], face(...R1), .01), route = hang(MB_board(5.3, 2.8, MB_drawRoute, 190, 0xe6e6e6), R2[0], 2.05, R2[1], face(...R2), .01);
+
+  for (const [k, w, H, sc, draw, x, z] of [['parts', 17, 6.2, .74, MB_drawParts, -1.5, 21.5], ['jobs', 18.75, 5.15, .7, MB_drawJobs, -15.5, 18.5]]) {
+    const a = face(x, z, -5, 6), b = MB_board(w, H, draw, 100, 0xd0d0d0), W2 = w * sc, H2 = H * sc, y = h(x, z) + H2 / 2 + .75; b.scale.setScalar(sc); hang(b, x, y, z, a, .07);
+    add('info' + k, g => MB_on(g, MB_at(x, 0, z, a), q => { q.box(W2 + .2, H2 + .2, .1, 0xa66a38, 0, y, 0); q.box(W2 + .4, .16, .3, 0x8d5a2f, 0, y + H2 / 2 + .16, .02); for (const e of [-.42, 0, .42]) { const X = e * W2, gy = h(x + Math.cos(a) * X, z - Math.sin(a) * X) - .3; q.box(.2, y + H2 / 2 - gy, .2, 0x8d5a2f, X, (y + H2 / 2 + gy) / 2, -.14); } }));
+    for (let i = -3; i <= 3; i++) box(x + Math.cos(a) * i * W2 / 7, z - Math.sin(a) * i * W2 / 7, .5, .3);
+  }
 
   // ============ the wreck, which is home now. Built about its own middle
   const wreck = at(group(), W.x, 0, W.z), H = (x, z) => h(x + W.x, z + W.z), TOP = i => [MB_POLES[i][0], H(MB_POLES[i][0], MB_POLES[i][1]) + MB_POLES[i][2], MB_POLES[i][1]], WIRES = [[MB_TIP, TOP(0), 17, 1.1], [TOP(0), TOP(1), 12, .7], [TOP(1), TOP(3), 13, .75], [MB_TIP, TOP(2), 13, .9]], TUB = MB_at(-.55, .72, -1.75, .22, .12, -.5, 1.28); root.add(wreck);
@@ -4910,17 +4940,18 @@ const mShout = (t, sub = '', k = 2) => { MC.shout = { t, sub, k }; };
 function mWorld() {
   if (MBASE) return; MBASE = MB_base(); MSKY = MB_sky(); MROOT.add(MBASE.root, MSKY.root); for (const k in MBASE.spots) { const q = MBASE.spots[k]; if (q && !Array.isArray(q) && !q.isObject3D && q.x !== undefined) MBASE.spots[k] = [q.x, q.z]; }
   const q = MBASE.spots.desk, b = MC.insp = new Bean(0x9a93a8, 'The inspector'); b.dress({ hat: 'tall' }); MBASE.root.add(b.root); b.root.position.set(q[0], MBASE.h(q[0], -10.1), -10.1); b.root.rotation.y = -Math.PI / 2; mBowl(b);
-  MC.lamp = new THREE.PointLight(0xffc888, 34, 22, 1.4); MC.lamp.position.set(-13, 4.2, -5); MBASE.root.add(MC.lamp);
-  const cone = new THREE.ConeGeometry(1, 1, 18, 1, true); cone.translate(0, -.5, 0); MC.flame = group(...[[0xffffff, .85, .5], [0xff9a2b, .6, .8], [0xff5a1f, .3, 1.15]].map(([c, o, w]) => { const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.rotation.x = Math.PI; m.w = w; return m; })); MC.glow = new THREE.PointLight(0xffa040, 0, 40, 1.2); MC.flame.add(MC.glow); MROOT.add(MC.flame);
-  MC.shield = new THREE.Mesh(new THREE.RingGeometry(1, 2, 48), new THREE.MeshBasicMaterial({ color: 0x7dffa0 }));
+  const cone = new THREE.ConeGeometry(1, 1, 18, 1, true); cone.translate(0, -.5, 0); MC.flame = group(...[[0xffffff, .85, .5], [0xff9a2b, .6, .8], [0xff5a1f, .3, 1.15]].map(([c, o, w]) => { const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.rotation.x = Math.PI; m.w = w; return m; })); MROOT.add(MC.flame);
+  const spare = group(...[mRing, mRingHot, mHalo, mHaloC, mGlass, MAT].map(m => new THREE.Mesh(mBowlGeo, m))); spare.visible = false; MROOT.add(spare); const v = MROOT.visible; MROOT.visible = true; renderer.compile(MROOT, camera, scene); MROOT.visible = v;
+  const kinds = new Set([...Object.keys(MFOE), ...Object.keys(MP_FOE)]); for (const k of kinds) warm.push(() => mFoe({ kind: k })); for (const k in GUEST) warm.push(() => geo('g:' + k, GUEST[k]));
+  for (const k in MPART) warm.push(() => mPartMesh(k), () => MP_ship([{ id: 1, kind: 'bin', slot: 'cap', lvl: 1 }, { id: 2, kind: k, slot: { cap: 'cap', stage: 's0', nose: 'nose', side: 'L0' }[MPART[k].fits], lvl: 1 }].slice(MPART[k].fits === 'cap' ? 1 : 0)));
 }
 const mGlass = new THREE.MeshLambertMaterial({ color: 0xbfe6ff, transparent: true, opacity: .2, depthWrite: false }), mBowlGeo = new THREE.SphereGeometry(.53, 20, 14);
 function mBowl(b) { if (!b.bowl) { b.bowl = group(new THREE.Mesh(mBowlGeo, mGlass), mesh('mcollar', g => g.tor(.38, .06, 0xffb400, 0, -.36, 0, Math.PI / 2))); b.bowl.position.y = .98; b.tilt.add(b.bowl); } b.bowl.visible = MC.on; }
 // The yard and everything in it goes away while we are up here, and comes back as it was
 function mShow(on) {
-  if (MC.on === on) return; MC.on = on; if (on) mWorld(); const keep = [MROOT, bits, hemi, sun, sun.target, sky, camera];
+  if (MC.on === on) return; MC.on = on; if (on) mWorld(); const keep = [MROOT, bits, hemi, sun, sun.target, sky, camera, lamp];
   if (on) { MC.hidden = scene.children.filter(o => !keep.includes(o) && o.visible); for (const o of MC.hidden) o.visible = false; MC.was = { sc: sun.color.getHex(), hs: hemi.color.getHex(), hg: hemi.groundColor.getHex(), near: scene.fog.near, far: scene.fog.far }; plane.setScraps([]); showGhost(null); for (const id of ['guess', 'speedo', 'tools', 'batt']) $(id).classList.toggle('hide', id !== 'guess'); }
-  else { for (const o of MC.hidden) o.visible = true; MC.hidden = []; sun.color.setHex(MC.was.sc); hemi.color.setHex(MC.was.hs); hemi.groundColor.setHex(MC.was.hg); MC.lit = ''; mClear(); for (const b of C.beans.values()) { scene.add(b.root); if (b.bowl) b.bowl.visible = false; b.root.scale.setScalar(1); } $('report').classList.add('hide'); for (const k of ['dist', 'big', 'joke', 'prompt', 'clock', 'ready']) { shown[k] = null; } $('big').replaceChildren(); $('dist').replaceChildren(); $('joke').replaceChildren(); shown.guess = null; $('guess').replaceChildren(); mw = -1; }
+  else { for (const o of MC.hidden) o.visible = true; MC.hidden = []; lamp.position.set(-41.5, YARD + 2.6, 11.5); lamp.color.setHex(0xffe8c4); lamp.intensity = lamp.distance = 26; lamp.decay = 1.1; sun.color.setHex(MC.was.sc); hemi.color.setHex(MC.was.hs); hemi.groundColor.setHex(MC.was.hg); MC.lit = ''; mClear(); for (const b of C.beans.values()) { scene.add(b.root); if (b.bowl) b.bowl.visible = false; b.root.scale.setScalar(1); } $('report').classList.add('hide'); for (const k of ['dist', 'big', 'joke', 'prompt', 'clock', 'ready']) { shown[k] = null; } $('big').replaceChildren(); $('dist').replaceChildren(); $('joke').replaceChildren(); shown.guess = null; $('guess').replaceChildren(); mw = -1; }
   MROOT.visible = on;
 }
 function mClear() { for (const map of [MC.obs, MC.picks, MC.shots, MC.bodies, MC.guests, MC.leaks]) { for (const o of map.values()) o.m?.removeFromParent(); map.clear(); } for (const d of MC.drift) d.m.removeFromParent(); MC.drift = []; MC.shout = null; MC.hook = null; }
@@ -5033,6 +5064,7 @@ function mAim() {
   MC.aim = null; if (!['mbase', 'mbuild'].includes(C.phase)) return; const o = camera.position, d = camera.getWorldDirection(new THREE.Vector3()), S = MBASE.spots; let best = 1.2;
   const tryIt = (x, y, z, r, reach, what) => { const px = x - o.x, py = y - o.y, pz = z - o.z, t = px * d.x + py * d.y + pz * d.z; if (t < 0 || t > reach) return; const off = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - t * t)) / r; if (off < 1 && off + t * .02 < best) { best = off + t * .02; MC.aim = what; } };
   tryIt(S.desk[0], 1.1, S.desk[1] - 1.2, 1.4, 6.5, { talk: 1, text: MLINES[(MC.line || 0) % MLINES.length] });
+  if (MC.rung && !me.climb && me.y < 1.5) MC.aim = { text: 'Walk into it to climb' };
   if (C.phase === 'mbase') { tryIt(S.start[0], 1.2, S.start[1], .9, 5, { start: true, text: C.host ? 'Start building' : `Only ${C.lobby.players[0].name} can press this` }); tryIt(S.loo[0], 1.3, S.loo[1], 1.4, 5, { home: true, text: C.host ? 'Back to the yard' : `Only ${C.lobby.players[0].name} can flush it` }); return; }
   const h = MC.parts.find(p => p.at === 'held' && p.by === C.id), P = MBASE.pad, on = mOn(), ax = P.x - o.x, az = P.z - o.z, far = Math.hypot(ax, az);
   if (h) {
@@ -5051,15 +5083,22 @@ function mAim() {
 }
 const mStageLenOf = st => st.reduce((n, p) => n + mLen(p.kind), 0);
 function mWalk(dt) {
-  const k = me.keys, on = playing() && me.stun <= 0; me.stun -= dt; let f = on ? (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) : 0, r = on ? (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) : 0; const l = Math.hypot(f, r) || 1; f /= l; r /= l;
+  const k = me.keys, on = playing() && me.stun <= 0; me.stun -= dt; if (me.perch && !k.KeyW && !k.KeyA && !k.KeyS && !k.KeyD) me.perch = false;      /* arrive at the top and stop, however long the key is held */
+  let f = on && !me.perch ? (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) : 0, r = on && !me.perch ? (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) : 0; const l = Math.hypot(f, r) || 1; f /= l; r /= l;
   const g0 = mFloor(me.x, me.z, me.y), ground = me.y <= g0 + .03, go = 6.4 * pace(dt, on, ground, f, !!(f || r), false), c = Math.cos(me.yaw), s = Math.sin(me.yaw), K = Math.min(1, dt * (ground ? 14 : 3.2)); me.mx = (me.mx || 0) + ((c * f - s * r) * go - (me.mx || 0)) * K; me.mz = (me.mz || 0) + ((s * f + c * r) * go - (me.mz || 0)) * K; me.x += me.mx * dt; me.z += me.mz * dt;
   const d = Math.hypot(me.x, me.z); if (d > 37.5) { me.x *= 37.5 / d; me.z *= 37.5 / d; }
   for (const b of MBASE.boxes) { const dx = me.x - b.x, dz = me.z - b.z, px = b.w + .4 - Math.abs(dx), pz = b.d + .4 - Math.abs(dz); if (px > 0 && pz > 0 && me.y < 2.4) { if (px < pz) me.x += Math.sign(dx || 1) * px; else me.z += Math.sign(dz || 1) * pz; } }
+  const T = MTOWER, wx = (c * f - s * r), up = me.x > T.x + 1.2 && me.x < T.x + 2.5 && Math.abs(me.z - T.z) < .95 && me.y < T.top + .2; MC.rung = up;
+  if (up && on && !k.Space && (wx < -.3 || !ground && Math.abs(wx) < .3)) {
+    me.x += (T.x + 1.6 - me.x) * Math.min(1, dt * 9); me.z += (T.z - me.z) * Math.min(1, dt * 7); me.mx = me.mz = 0; me.vy = 0; const was = me.y; if (wx < -.3) me.y += 5 * dt; if (Math.floor(was / .55) !== Math.floor(me.y / .55)) SND.pick(); me.climb = true;
+    if (me.y >= T.top) { me.y = T.top; me.x = T.x + .9; me.climb = false; me.perch = true; } return;
+  } me.climb = false;
   const P = MBASE.pad, pd = Math.hypot(me.x - P.x, me.z - P.z); if (pd < 1.7 && mOn().length) { me.x = P.x + (me.x - P.x) / (pd || 1) * 1.7; me.z = P.z + (me.z - P.z) / (pd || 1) * 1.7; }
   if (on && k.Space && ground) { me.vy = 5.1; SND.pick(); mBurst(me.x, me.y + .1, me.z, 6, [0xb9b2c8, 0x8f88a0], 1.4, 0, .14, .9); } me.vy -= MWALK_G * dt; me.y += me.vy * dt; const gy = mFloor(me.x, me.z, me.y); if (me.y < gy) { if (me.vy < -3) mBurst(me.x, gy + .1, me.z, 8, [0xb9b2c8, 0x8f88a0], 1.8, 0, .16, 1); me.y = gy; me.vy = 0; } me.step += (Math.abs(f) + Math.abs(r)) * dt * 7 * (ground ? me.gait : 0);
   if (C.phase === 'mbuild') { const a = MC.aim?.on, p = MC.parts.find(q => q.id === a), t = on && k.KeyE && p && p.tape < 1 && p.slot !== 'cap' ? a : null, x = on && k.KeyX && a !== undefined ? a : null; if (t !== (C.tape ?? null)) { C.tape = t; send({ t: 'moon', a: 'tape', on: t !== null, id: t }); } if (x !== (C.pull ?? null)) { C.pull = x; send({ t: 'moon', a: 'pull', on: x !== null, id: x }); } if (t !== null && (C.rip = (C.rip || 0) - dt) < 0) { C.rip = .22; SND.tape(); } }
 }
-function mFloor(x, z, y) { const P = MBASE.pad, on = Math.abs(x - P.x) < 3.1 && Math.abs(z - P.z) < 3.1; return on ? P.top : MBASE.h(x, z); }
+const MTOWER = { x: 13.45, z: 0, top: 11.3, decks: [4.92, 9.45, 11.3] };
+function mFloor(x, z, y) { for (const d of MTOWER.decks) if (y > d - .45 && Math.abs(z - MTOWER.z) < 1.2 && x < MTOWER.x + 1.3 && x > MTOWER.x - (d < 11 ? 2.6 : 1.3) && y < d + 6 && !MTOWER.decks.some(q => q > d && y > q - .45)) return d; const P = MBASE.pad, on = Math.abs(x - P.x) < 3.1 && Math.abs(z - P.z) < 3.1; return on ? P.top : MBASE.h(x, z); }
 
 // ---- every frame
 const mTmp = new THREE.Object3D(), mQa = new THREE.Quaternion(), mVa = new THREE.Vector3(), mVb = new THREE.Vector3(), mMat = new THREE.Matrix4();
@@ -5079,9 +5118,9 @@ function mFrame(dt) {
   else { B.rotation.z = -Math.PI / 2; B.position.set(0, P.x, -P.z); MSHIP.scale.setScalar(1); MC.ship.visible = true; if (ph === 'mfly') { const sh = v.thr > 0 ? .02 + .03 * v.thr : 0; MSHIP.position.set(v.x + rnd(-sh, sh), v.y + rnd(-sh, sh), v.z + rnd(-sh, sh)); MSHIP.rotation.set(0, -v.yaw, v.pit - Math.PI / 2); } else if (MC.endV) { const e = MC.endV, q = Math.exp(-dt * (ph === 'mmars' ? .7 : .4)); for (let i = 0; i < 3; i++) e[i] *= q; if (ph === 'mcrash' && MC.end?.why === 'back') e[0] -= 3 * dt; MSHIP.position.x += e[0] * dt; MSHIP.position.y += e[1] * dt; MSHIP.position.z += e[2] * dt; if (ph === 'mcrash') { MSHIP.rotation.z += dt * .3; MSHIP.rotation.y += dt * .14; } v.x = MSHIP.position.x; } }
   B.visible = !fly || v.x < 1400; if (fly && B.visible) { const far = Math.max(0, v.x - 900); B.position.x = far; B.scale.setScalar(far ? 900 / (900 + far) : 1); } else B.scale.setScalar(1);
   // fire and smoke
-  const burning = ph === 'mfly' && v.thr > 0 && MC.ship?.stages.length, st = burning && MC.ship.stages[0], cols = st && MP_STAGE[st.kind].flame || [0xffffff, 0x9fe0ff]; MC.puff = Math.max(0, (MC.puff || 0) - dt); F.visible = !!burning || MC.puff > 0;
+  const burning = ph === 'mfly' && v.thr > 0 && MC.ship?.stages.length, st = burning && MC.ship.stages[0], cols = st && MP_STAGE[st.kind].flame || [0xffffff, 0x9fe0ff]; MC.puff = Math.max(0, (MC.puff || 0) - dt); F.visible = !!burning || MC.puff > 0; if (!F.visible) { lamp.intensity = fly ? 0 : 34; if (!fly) { lamp.position.set(-13, 4.2, -5); lamp.color.setHex(0xffc888); lamp.distance = 22; lamp.decay = 1.4; } }
   if (F.visible) {
-    const y = burning ? -MC.ship.len + (MP_STAGE[st.kind].nozzle || 0) : -.4, k = burning ? .55 + .75 * v.thr : 1.1; mTmp.position.set(burning ? 0 : .6, y, 0); MSHIP.updateWorldMatrix(true, false); F.position.copy(mTmp.position).applyMatrix4(MSHIP.matrixWorld); F.quaternion.copy(MSHIP.getWorldQuaternion(mQa)); F.children.forEach((m, i) => { if (!m.isMesh) return; const w = .62 * m.w * (burning ? 1 + .35 * (st.lvl - 1) : .55), l = (2.2 + i * 2.1) * k * rnd(.85, 1.15); m.scale.set(w, l, w); m.rotation.x = 0; m.material.color.setHex(burning ? i ? cols[Math.min(cols.length - 1, i - 1)] : 0xffffff : 0xdff4ff); }); MC.glow.intensity = burning ? 160 * v.thr : 60;
+    const y = burning ? -MC.ship.len + (MP_STAGE[st.kind].nozzle || 0) : -.4, k = burning ? .55 + .75 * v.thr : 1.1; mTmp.position.set(burning ? 0 : .6, y, 0); MSHIP.updateWorldMatrix(true, false); F.position.copy(mTmp.position).applyMatrix4(MSHIP.matrixWorld); F.quaternion.copy(MSHIP.getWorldQuaternion(mQa)); F.children.forEach((m, i) => { const w = .62 * m.w * (burning ? 1 + .35 * (st.lvl - 1) : .55), l = (2.2 + i * 2.1) * k * rnd(.85, 1.15); m.scale.set(w, l, w); m.rotation.x = 0; m.material.color.setHex(burning ? i ? cols[Math.min(cols.length - 1, i - 1)] : 0xffffff : 0xdff4ff); }); lamp.position.copy(F.position); lamp.color.setHex(0xffa040); lamp.distance = 40; lamp.decay = 1.2; lamp.intensity = burning ? 160 * v.thr : 60;
     mVa.set(0, -1, 0).applyQuaternion(mQa); const n = burning ? 2 + (t < 3 ? 3 : 0) : 3; for (let i = 0; i < n; i++) burst(F.position.x + mVa.x * rnd(.5, 3), F.position.y + mVa.y * 2 + rnd(-.3, .3), F.position.z + mVa.z * 2 + rnd(-.3, .3), 1, burning ? cols : [0xffffff, 0xdff4ff], 2.4, v.vx - 26, burning ? .3 : .26, .55, 0);
     if (burning && v.x - len < 16) burst(1.4, rnd(-5, 5), rnd(-5, 5), 3, [0xd6d0e0, 0xa8a0b8, 0xf3eee6], 4.5, rnd(2, 6), .45, 1.1, 0);
   }
@@ -5092,7 +5131,7 @@ function mFrame(dt) {
   if (S.ctx) { windSound(V, false); S.fire.g.setTargetAtTime(burning ? .5 + .5 * v.thr : MC.puff > 0 ? .5 : 0, S.ctx.currentTime, .06); }
   if (ph === 'mfly' && (C.creak = (C.creak ?? 2) - dt) < 0) { C.creak = rnd(.6, 1.6); SND.creak(); }
   for (let i = MC.drift.length - 1; i >= 0; i--) { const d = MC.drift[i]; d.m.position.x += d.v[0] * dt; d.m.position.y += d.v[1] * dt; d.m.position.z += d.v[2] * dt; const l = d.w.length(); if (l > .01) d.m.quaternion.premultiply(_q.setFromAxisAngle(_n.copy(d.w).divideScalar(l), l * dt)); d.life -= dt; if (d.life < 0) { d.m.removeFromParent(); MC.drift.splice(i, 1); } }
-  moveBits(dt); mHud(dt, v); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+  if (ph !== 'mfly') warmUp(ph === 'mland' ? 5 : 3); moveBits(dt); mHud(dt, v); renderer.shadowMap.needsUpdate = fly || !(C.shadeN = !C.shadeN); renderer.render(scene, camera);
 }
 function mCrew(dt, v, T, now, base, fly) {
   const S = MC.ship; for (const p of C.lobby.players) {
@@ -5552,10 +5591,10 @@ function frame(dt) {
   beam.visible = hp?.h === 'abduction'; if (beam.visible) { beam.position.set(R.position.x, R.position.y + 11 + 40 * (1 - hk), R.position.z); beam.children[0].rotation.y = now / 200; beam.children[1].material.opacity = .16 + .1 * Math.sin(now / 60); }
   if (flying) weather(dt, v, hd);
   sky.position.copy(camera.position); stars.position.copy(camera.position); for (const c of clouds) { const u = c.userData; c.visible = sp < .5; c.position.set(cx - 150 + (((u.x * 1.1 - cx) % 900) + 900) % 900, u.y, u.z); }
-  const f = inYard || ph === 'title' ? PAD.lit(_p) : _p.copy(R.position); sun.target.position.copy(f); sun.position.set(f.x - 38, f.y + 78, f.z + 34); renderer.shadowMap.needsUpdate = true;
+  const f = inYard || ph === 'title' ? PAD.lit(_p) : _p.copy(R.position); sun.target.position.copy(f); sun.position.set(f.x - 38, f.y + 78, f.z + 34); renderer.shadowMap.needsUpdate = !inYard || !(C.shadeN = !C.shadeN);      /* on foot, shadows every other frame */
   if (flying && stallOf(v) > .84) { C.shake = Math.max(C.shake, stallOf(v) > 1 ? .42 : .26); if ((C.kazoo = (C.kazoo || 0) - dt) < 0) { C.kazoo = .2; SND.kazoo(stallOf(v) > 1); } }
   windSound(v, flying); if (flying && (C.creak = (C.creak ?? 2) - dt) < 0) { C.creak = rnd(.5, 1.2) * Math.max(.5, v.hp * .8); SND.creak(); }
-  if (ph !== 'flight' && warm.length) { const [z, n] = warm.shift(); landGeo(z, n); if (C.host) topsOf(z, n); }
+  if (ph !== 'flight') warmUp(ph === 'title' ? 12 : 3);
   MINI.frame(dt); knifeFrame(dt); hud(dt, v); renderer.render(scene, camera);
 }
 const mix2 = (a, b, k) => a + (b - a) * k;
@@ -5765,15 +5804,25 @@ $('name').focus();
 if (DEBUG) {
   const d = document.createElement('div'); d.id = 'debug'; d.innerHTML = 'Money <input id="dm" type="number" value="500"> Start at <input id="dx" type="number" value="0"> m Jobs <input id="dj" placeholder="all"> <button type="button">Set</button>'; $('ui').append(d);
   d.querySelector('button').onclick = e => { H.bank = Math.max(0, +$('dm').value || 0); H.startX = +$('dx').value || 0; const j = $('dj').value.toUpperCase().replace(/[^PWTCK]/g, ''); H.force = j ? [...j] : null; H.manual = !!j; if (H.on) { dealJobs(); sendLobby(); } e.target.blur(); };
-  window.LAP = { PAD, PAD_AT, BIN, M, MC, MV, mTick, mPump, MBEAT, MBASE: () => MBASE, mGo, mBuild, mLaunch, mBase, mForecast, mNew, mEnd, mHurt, mDrop, mSend, MPART, MZONE, GUEST, bestNose, RHYTHM, stallAt, trial, hitsOf, FOE_GEO, addFoe, fuse, castHook, SURF, HOP, hopPress, KNIFE, Knife, event, topAt, topsOf, SKY, landGeo, takeHit, EMO, EMOTES, myEmote, featPop, POINTS, MINI, MINI_AT, sendPlane, sendLobby, CLOSET, WEAR, owns, closetOpen, cleanWear, halfWide, scenePlane: plane, SONG, solidAt, ghost, labelOf, posOf, roomFor, stuckOn, blockedBy, sayBalance, Geo, HULL_GEO, ENGINE_GEO, TAIL_GEO, FEATS, got, TUNE, AIR, FUSE, UPGRADES, ZONES, HAPPEN, SPAWN, happen, slotOpen, SHOP, Plane, forecast, touchdown, rollPile, unlocked, LORE, foeMesh, scrapMesh, trampMesh, cashMesh, THREE, Bean, H, C, me, look, plane, V, scene, camera, renderer, handleInput, send, view, hostTick, enter, newRun, step, hit, SCRAP, foePos, FOES, recv, frame, startBuild, yardMesh, S };
+  window.LAP = { warm, PAD, PAD_AT, BIN, M, MC, MV, mTick, mPump, MBEAT, MBASE: () => MBASE, mGo, mBuild, mLaunch, mBase, mForecast, mNew, mEnd, mHurt, mDrop, mSend, MPART, MZONE, GUEST, bestNose, RHYTHM, stallAt, trial, hitsOf, FOE_GEO, addFoe, fuse, castHook, SURF, HOP, hopPress, KNIFE, Knife, event, topAt, topsOf, SKY, landGeo, takeHit, EMO, EMOTES, myEmote, featPop, POINTS, MINI, MINI_AT, sendPlane, sendLobby, CLOSET, WEAR, owns, closetOpen, cleanWear, halfWide, scenePlane: plane, SONG, solidAt, ghost, labelOf, posOf, roomFor, stuckOn, blockedBy, sayBalance, Geo, HULL_GEO, ENGINE_GEO, TAIL_GEO, FEATS, got, TUNE, AIR, FUSE, UPGRADES, ZONES, HAPPEN, SPAWN, happen, slotOpen, SHOP, Plane, forecast, touchdown, rollPile, unlocked, LORE, foeMesh, scrapMesh, trampMesh, cashMesh, THREE, Bean, H, C, me, look, plane, V, scene, camera, renderer, handleInput, send, view, hostTick, enter, newRun, step, hit, SCRAP, foePos, FOES, recv, frame, startBuild, yardMesh, S };
 }
 
 // ============================================================ MAIN LOOP
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
+try { if (JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')?.won) warm.unshift(mWorld); } catch { /* no save */ }
+// If a computer cannot keep up, draw fewer pixels. If that did not help, it was not the pixels, so put them back
+const FIT = { lv: 0, gaps: [], bad: 0, was: 0, wait: 0, stop: false }, FITS = [1, .8, .65, .5];
+function fit(ms) {
+  if (FIT.stop || document.hidden || !C.lobby || ms > 200) return; FIT.gaps.push(ms); if (FIT.gaps.length < 90) return; const m = FIT.gaps.sort((a, b) => a - b)[45]; FIT.gaps = []; if (FIT.wait-- > 0) return;
+  const set = lv => { FIT.lv = lv; FIT.wait = 1; FIT.bad = 0; renderer.setPixelRatio(Math.min(2, devicePixelRatio) * FITS[lv]); resize(); };
+  if (FIT.was) { const helped = m < FIT.was * .93; FIT.was = 0; if (!helped) { set(FIT.lv - 1); FIT.stop = true; return; } }
+  if (m > 22 && ++FIT.bad > 1 && FIT.lv < FITS.length - 1) { set(FIT.lv + 1); FIT.was = m; } else if (m <= 22) FIT.bad = 0;
+}
+if (DEBUG) Object.assign(window.LAP, { FIT, fit });
 let last = performance.now(); H.acc = 0;
 renderer.setAnimationLoop(() => {
-  const now = performance.now(), dt = Math.min(.25, (now - last) / 1000); last = now;
+  const now = performance.now(), dt = Math.min(.25, (now - last) / 1000); fit(now - last); last = now;
   if (C.host && !H.paused) { H.acc += dt; while (H.acc >= DT) { H.acc -= DT; hostTick(DT); } }
   frame(H.paused || C.paused ? Math.min(dt, .0001) : Math.min(dt, .1));
 });
