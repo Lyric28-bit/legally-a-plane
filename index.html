@@ -130,7 +130,7 @@
 import * as THREE from 'three';
 
 // ============================================================ SETTINGS
-const VERSION = '1.14';
+const VERSION = '1.15';
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const SAVE_KEY = DEBUG ? 'legally-a-plane-debug' : 'legally-a-plane-v1';
 const STAGE = 700, FINISH = 7000, YARD = 37, DT = 1 / 60;
@@ -240,9 +240,11 @@ const FEATS = {         // name, how
   flush:   ['Flushed with success', 'Land in the paddling pool'],
   gnome:   ['Gnome control', 'Score 15 in one round of gnomes'],
   gold:    ['Cleaned out', 'Find every dollar in the mine'],
-  door:    ['Nobody was told', 'Find who lives behind the mine']
+  door:    ['Nobody was told', 'Find who lives behind the mine'],
+  long:    ['No bindies', 'Finish the long way round'],
+  wash:    ['Permanent press', 'Surf the big wash']
 };
-const POINTS = { first: 5, brick: 5, bare: 10, nohull: 15, proper: 60, nowings: 20, far1: 10, far2: 20, far4: 30, far5: 35, far7: 50, far8: 60, won: 125, dbl: 10, tpl: 20, roll: 10, sprint: 15, patch: 15, ace: 30, skip: 25, plough: 20, ghost: 20, wave: 25, shark: 20, piano: 20, zap: 15, hole: 40, spare: 20, rich: 35, pizza: 15, cliff: 5, bonk: 5, full: 15, pan: 20, mud: 20, tower: 20, surf: 20, post: 15, fix: 15, flush: 20, gnome: 20, gold: 10, door: 15 };      // adds up to 1000, as is tradition
+const POINTS = { first: 5, brick: 5, bare: 10, nohull: 15, proper: 60, nowings: 20, far1: 10, far2: 20, far4: 30, far5: 35, far7: 50, far8: 60, won: 125, dbl: 10, tpl: 20, roll: 10, sprint: 15, patch: 15, ace: 30, skip: 25, plough: 20, ghost: 20, wave: 25, shark: 20, piano: 20, zap: 15, hole: 40, spare: 20, rich: 35, pizza: 15, cliff: 5, bonk: 5, full: 15, pan: 20, mud: 20, tower: 20, surf: 20, post: 15, fix: 15, flush: 20, gnome: 20, gold: 10, door: 15, long: 20, wash: 20 };      // adds up to 1000, as is tradition, and then the add-ons, as is also tradition
 const LORE = {          // name, joke, what it actually does
   ironingBoard: ['Ironing board', 'Finally, something flat.', 'A good solid wing'],
   door:         ['Door', 'It opens in turns.', 'Huge wing, and every flap lifts more'],
@@ -1887,6 +1889,7 @@ const WEAR = {
     ['duck', 'Rubber duck', 'spare', g => { g.ball(.24, 0xffd52e, -.02, 1.4, 0, 1.2, .85, 1, 12); g.ball(.16, 0xffd52e, .12, 1.66, 0, 1, 1, 1, 12); g.box(.14, .05, .12, 0xff8a1f, .3, 1.64, 0); for (const z of [.07, -.07]) g.ball(.03, INK, .25, 1.71, z); g.box(.16, .1, .12, 0xffc91f, -.32, 1.5, 0, 0, 0, -.6); }],
     ['pizza', 'Still warm pizza', 'pizza', g => { g.cyl(.55, .55, .05, 0xd9973f, 0, 1.3, 0, .06, 0, .1, 16); g.cyl(.48, .48, .06, 0xffd36b, 0, 1.31, 0, .06, 0, .1, 16); for (const [x, y, z] of ringOf(6, .3, 1.345)) g.cyl(.08, .08, .02, 0xc7372c, x, y - x * .02 + x * .1, z, 0, 0, .1, 10); for (const [x, y, z] of ringOf(4, .5, 1.16, .4)) g.box(.06, .24, .05, 0xffd36b, x, y, z); }],
     ['cone', 'Safety first', 'bonk', g => { g.box(.62, .05, .62, 0xff6a1f, 0, 1.2, 0); g.cyl(.05, .26, .66, 0xff6a1f, 0, 1.54, 0, 0, 0, 0, 14); g.cyl(.135, .185, .15, WHITE, 0, 1.55, 0, 0, 0, 0, 14); }],
+    ['undies', 'Clean pair', 'wash', g => { g.add(new THREE.SphereGeometry(.4, 16, 7, 0, 6.2832, 0, 1.35), WHITE, 0, .93, 0, 0, 0, .12); g.tor(.392, .035, 0x37a7ff, 0, 1.01, 0, Math.PI / 2, .12); for (const s of [1, -1]) { g.tor(.13, .028, 0x37a7ff, .05, 1.17, s * .315, s * -.75, 0, 0); g.ball(.115, 0xd9dce0, .05, 1.175, s * .3, 1, 1, .5, 8); } g.box(.03, .16, .1, 0xe4e6ea, .345, 1.13, 0, 0, 0, .5); }],
     ['brolly', 'Umbrella hat', 'cliff', g => { for (let i = 0; i < 8; i++) g.add(new THREE.SphereGeometry(.68, 2, 5, i * Math.PI / 4, Math.PI / 4, 0, 1.15), i % 2 ? 0x37a7ff : 0xffc91f, 0, 1.0, 0, 0, 0, 0, 1, .95, 1); g.cyl(.02, .02, .24, STEEL, 0, 1.38, 0); g.tor(.37, .03, INK, 0, 1.1, 0, Math.PI / 2); g.ball(.04, INK, 0, 1.66, 0); }],
     ['viking', 'Viking', 'plough', g => { dome(g, .4, 0x98a4ab, 1.4, 0, .95); g.tor(.4, .045, 0xe0ac2f, 0, 1.04, 0, Math.PI / 2); for (const z of [1, -1]) { g.bar(0, 1.12, z * .36, 0, 1.22, z * .6, .085, WHITE); g.bar(0, 1.21, z * .58, 0, 1.5, z * .68, .06, WHITE); g.cyl(0, .06, .18, 0xf0e2b8, 0, 1.57, z * .69, z * .2); } }],
     ['goose', 'A goose', 'ace', g => { g.ball(.27, 0xd9d2c4, -.05, 1.42, 0, 1.35, .8, .95, 12); g.bar(.2, 1.5, 0, .34, 1.86, 0, .06, INK, 8); g.ball(.1, INK, .37, 1.9, 0); g.cyl(.02, .05, .17, 0xff8a1f, .5, 1.88, 0, 0, 0, -Math.PI / 2); for (const z of [.05, -.05]) g.ball(.022, WHITE, .43, 1.94, z); for (const z of [.27, -.27]) g.box(.4, .05, .1, 0xb9ae98, -.1, 1.46, z, 0, 0, -.12); g.box(.2, .05, .22, WHITE, -.44, 1.46, 0, 0, 0, -.3); }],
@@ -1935,6 +1938,7 @@ const WEAR = {
     ['dung', 'Dungarees', 0, g => { shell(g, 0x2f62b5, .06, .52, .378); g.box(.04, .24, .36, 0x2f62b5, .365, .62, 0); for (const z of [.13, -.13]) { g.bar(.38, .7, z, -.36, .72, z * .8, .001, 0x2f62b5); g.box(.05, .16, .06, 0x2f62b5, .345, .78, z); g.ball(.028, 0xe0ac2f, .39, .7, z); } g.box(.02, .1, .16, 0x26539c, .39, .6, 0); }],
     ['towel', 'Just the towel', 'bare', g => { shell(g, 0xff9cc2, .12, .6, .39); for (const y of [.2, .52]) g.cyl(.396, .396, .035, WHITE, 0, y, 0, 0, 0, 0, 18); g.ball(.06, 0xff9cc2, .36, .57, .14); }],
     ['gtie', "The goose's tie", 'tower', g => { g.tor(.366, .025, 0xa3242e, 0, .76, 0, Math.PI / 2); g.box(.05, .08, .13, 0xc22f3a, .375, .74, 0); g.box(.035, .34, .13, 0xd8322a, .375, .54, 0); g.box(.035, .1, .1, 0xd8322a, .374, .34, 0, .78); }],
+    ['thongs', 'Socks and thongs', 'long', g => { for (const s of [1, -1]) { g.box(.22, .13, .17, WHITE, .06, .075, s * .165); g.cyl(.085, .095, .2, WHITE, -.01, .16, s * .165, 0, 0, 0, 12); for (const y of [.19, .23]) g.cyl(.094, .094, .018, 0xd8322a, -.01, y, s * .165, 0, 0, 0, 12); g.box(.36, .035, .2, 0x37a7ff, .08, .0, s * .165); for (const k of [1, -1]) g.bar(.2, .15, s * .165, .02, .09, s * .165 + k * .1, .02, 0x1f6fb5, 5); } }],
     ['loo', 'Toilet seat', 'flush', g => { g.tor(.47, .075, WHITE, .02, .7, 0, Math.PI / 2, .12); g.cyl(.44, .44, .05, 0xe7eef1, -.52, 1.02, 0, 0, 0, Math.PI / 2 - .25, 18); g.box(.12, .08, .4, STEEL, -.5, .66, 0); }],
     ['cape', 'Cape', 'nohull', g => { for (let i = 0; i < 4; i++) g.box(.05, .24, .56 + i * .1, i % 2 ? 0xc22026 : 0xd8322a, -.4 - i * .06, .72 - i * .19, 0, 0, 0, -.28); g.tor(.365, .035, 0xd8322a, 0, .77, 0, Math.PI / 2); g.ball(.05, 0xffc91f, .37, .77, 0); g.box(.02, .14, .16, 0xffc91f, .365, .55, 0); }],
     ['track', 'Tracksuit', 'sprint', g => { shell(g, 0x7a3fd0, .06, .76, .378); for (const z of [1, -1]) for (const q of [-.05, .05]) g.box(.03, .6, .02, WHITE, q, .48, z * .378); g.box(.02, .36, .03, WHITE, .38, .56, 0); g.cyl(.285, .335, .075, 0xff5a1f, 0, 1.13, 0, 0, 0, 0, 18); }, 0x7a3fd0],
@@ -2969,6 +2973,7 @@ function view() {
 // A mud pit, a mine, a tower of junk, a toilet, some gnomes. The host runs the rules in MINI.tick and MINI.input, every screen draws from MINI.got.
 const MINI_KEY = DEBUG ? 'legally-a-plane-mini-debug' : 'legally-a-plane-mini', MINI_CAP = 12;
 const MINI_AT = { pit: { x: -66.5, z: 13.5, r: 5.7, out: 6.9 }, pig: { x: -59.6, z: 20.9 }, mine: { x: -79, z: 5 }, gnomes: { x: -80, z: 17.6 }, mallet: { x: -75.6, z: 19.4 }, tower: { x: -65, z: 39 }, loo: { x: -79.5, z: 38 }, pipe: { x: -76, z: 41.6 }, door: { x: -86.05, z: 0 }, west: -91.4, south: -5.4, north: 44.4 };
+const PAD_AT = { gate: { z: 11, w: 1.9 }, west: -212, south: -42, north: 17.4, edge: -92.8, ball: { x: -107, z: -17.5, r: 7 }, bins: { x: -117.2, z: -20.4 }, door: { x: -89.3, z: 32.4 } };      // the paddock past the back fence
 const MINI_MUD = 0x6b4423, MINI_MUD2 = 0x55351b;
 const MINI_FIND = {      // name, line, how likely
   gold: ['Gold', '', 24], fool: ["Fool's gold", 'The real stuff has run out until you crash something.', 0],
@@ -3009,12 +3014,20 @@ const SURF = { stages: [], G: 18, CAP: .85, R: .5, v: [0, 0, 0], st: 0, t: 0, go
     { at: [-100, 170], foot: 9, do: [['pads', 8, 5, 5, 2.4, 4.2, .45], ['gap', 4, 4.6], ['ramp', -1, 110, 25, .2], ['gap', 17, 9], ['ramp', 1, 160, 26, -1.1], ['gap', 19, 10], ['ramp', -1, 135, 22, .9], ['gap', 20, 10.5], ['ramp', 1, 70, 14, -.2], ['gap', 32, 14]] },
     { at: [-100, 330], foot: 8.5, do: [['gap', 4.4, 4.6], ['ramp', 1, 100, 24, 0], ['gap', 18, 9], ['ramp', -1, 56, 11, .2], ['gap', 20, 10.5], ['ramp', 1, 56, 10, -.3], ['gap', 21, 11], ['ramp', -1, 60, 10, .3], ['gap', 23, 12], ['ramp', 1, 180, 24, -1.2], ['gap', 24, 12.5], ['ramp', -1, 60, 11, .2], ['gap', 25, 13], ['ramp', 1, 70, 12, -.3], ['gap', 36, 16]] },
     { at: [-100, -500], foot: 8, do: [['pads', 7, 4, 3.6, 2.8, 4.9, .5], ['gap', 4, 4.6], ['ramp', 1, 110, 28, 0], ['gap', 22, 11], ['ramp', -1, 360, 50, 1.6], ['gap', 24, 12], ['ramp', 1, 80, 11, -.4], ['gap', 24, 12], ['ramp', -1, 60, -2, .1], ['gap', 24, 13], ['ramp', 1, 280, 40, -1.2], ['gap', 26, 13.5], ['ramp', -1, 60, 11, .2], ['gap', 28, 14.5], ['ramp', 1, 80, 14, -.3], ['gap', 42, 19]] }],
-  build() {
-    for (const P of SURF.plan) {
-      let x = P.at[0], y = YARD + 14 + P.do.reduce((n, q) => n + (q[0] === 'gap' ? q[2] : q[0] === 'ramp' ? q[3] : q[1] * q[6]), 0), z = P.at[1], a = PI; const i0 = SURF.stages.length, back = i0 ? 17 : 5.2, S0 = { x, y, z, a, back, foot: P.foot, ramps: [], line: [], pads: [{ x: x - cs(a) * (back - 5.2) / 2, y, z, a, l: (back + 5.2) / 2, w: 5.2 }] }; x += 5 * cs(a);
+  map: 0, label: i => SURF.stages[i].name || `Stage ${SURF.name[i].toLowerCase()}`,
+  build(plan = SURF.plan) {
+    for (const P of plan) {
+      let x = P.at[0], y = YARD + 14 + P.do.reduce((n, q) => n + (q[0] === 'gap' ? q[2] : q[0] === 'ramp' ? q[3] : q[0] === 'pair' ? q[2] : q[0] === 'spiral' ? q[5] : q[1] * q[6]), 0), z = P.at[1], a = PI; const cont = P.cont ?? SURF.stages.length > 0, back = cont ? 17 : 5.2, S0 = { x, y, z, a, back, cont, name: P.name, max: P.max || 76, foot: P.foot, ramps: [], line: [], pads: [{ x: x - cs(a) * (back - 5.2) / 2, y, z, a, l: (back + 5.2) / 2, w: 5.2 }] }; x += 5 * cs(a);
       for (const [k, ...q] of P.do) {
         if (k === 'gap') { x += q[0] * cs(a); z += q[0] * sn(a); y -= q[1]; S0.line.push([x, y, z, a, 0]); continue; }
         if (k === 'pads') { const [n, len, wid, g0, g1, dn] = q; for (let i = 0; i < n; i++) { const g = g0 + (g1 - g0) * i / (n - 1); x += (g + len / 2) * cs(a); z += (g + len / 2) * sn(a); y -= dn; S0.pads.push({ x, y, z, a, l: len / 2, w: wid / 2 }); S0.line.push([x, y, z, a, 0, 1]); x += len / 2 * cs(a); z += len / 2 * sn(a); } continue; }
+        if (k === 'pair') {              // a gutter: a slope on both sides, so there is nowhere to fall
+          const [len, drop, turn] = q, n = Math.ceil(len / 5), Q = [[], []], pt = () => { [1, -1].forEach((sd, i) => Q[i].push([x - sn(a) * sd * 5.1, y + 4.3, z + cs(a) * sd * 5.1])); S0.line.push([x, y, z, a, 0, 2]); }; pt(); for (let i = 0; i < n; i++) { a += turn / n; x += len / n * cs(a); z += len / n * sn(a); y -= drop / n; pt(); } S0.ramps.push(...Q); continue;
+        }
+        if (k === 'spiral') {            // round and down, opening out as you speed up
+          const [side, r0, r1, turns, drop] = q, all = turns * 2 * PI, n = Math.ceil(all * (r0 + r1) / 10), L = [], pt = () => { L.push([x - sn(a) * side * 3.1, y + 4.3, z + cs(a) * side * 3.1]); S0.line.push([x, y, z, a, side]); }; S0.hub = { x: x + sn(a) * side * r0, z: z - cs(a) * side * r0, y, drop, r: r0 }; pt();
+          for (let i = 0; i < n; i++) { const r = r0 + (r1 - r0) * i / n; a -= side * all / n; x += r * all / n * cs(a); z += r * all / n * sn(a); y -= drop / n; pt(); } S0.ramps.push(L); continue;
+        }
         const [side, len, drop, turn] = q, n = Math.ceil(len / 5), L = [], pt = () => { L.push([x - sn(a) * side * 3.1, y + 4.3, z + cs(a) * side * 3.1]); S0.line.push([x, y, z, a, side]); }; pt();
         const i1 = Math.floor(n * .3); for (let i = 0; i < n; i++) { if (i >= i1) a += turn / (n - i1); x += len / n * cs(a); z += len / n * sn(a); y -= drop / n; pt(); } S0.ramps.push(L);
       }
@@ -3026,7 +3039,7 @@ const SURF = { stages: [], G: 18, CAP: .85, R: .5, v: [0, 0, 0], st: 0, t: 0, go
   },
   start(i, fresh) { const S0 = SURF.stages[i]; SURF.st = i; SURF.v = [0, 0, 0]; SURF.li = SURF.n = SURF.gt = 0; SURF.q = null; SURF.tp = true; me.x = S0.x; me.y = S0.y + .1; me.z = S0.z; me.yaw = S0.a; me.pitch = -.12; me.vy = 0; if (fresh) { SURF.t = SURF.acc = 0; SURF.going = false; } },
   through() {                        // out of one portal, in at the back of the next runway, exactly as fast. Hop as you touch down or the floor has it
-    const v = SURF.v, sp = Math.hypot(v[0], v[2]), look = me.yaw - Math.atan2(v[2], v[0]), pitch = me.pitch, S0 = SURF.stages[SURF.st + 1]; SURF.start(SURF.st + 1); const c = cs(S0.a), s = sn(S0.a); SURF.v = [c * sp, 0, s * sp]; me.x -= c * (S0.back - 2); me.z -= s * (S0.back - 2); me.y = S0.y + 1; me.yaw = S0.a + Math.atan2(sn(look), cs(look)); me.pitch = pitch;
+    const v = SURF.v, sp = Math.hypot(v[0], v[2]), look = me.yaw - Math.atan2(v[2], v[0]), pitch = me.pitch, S0 = SURF.stages[SURF.st + 1]; SURF.start(SURF.st + 1); const c = cs(S0.a), s = sn(S0.a), go = Math.min(sp, S0.max); SURF.v = [c * go, 0, s * go]; me.x -= c * (S0.back - 2); me.z -= s * (S0.back - 2); me.y = S0.y + 1; me.yaw = S0.a + Math.atan2(sn(look), cs(look)); me.pitch = pitch;
   },
   run(dt) {                          // always 60 steps a second whatever the screen does, or fast monitors would gain more speed
     if (SURF.q) [me.x, me.y, me.z] = SURF.q; SURF.acc = Math.min(.1, SURF.acc + dt); SURF.tp = false; if (!SURF.o) SURF.o = [me.x, me.y, me.z];
@@ -3034,8 +3047,8 @@ const SURF = { stages: [], G: 18, CAP: .85, R: .5, v: [0, 0, 0], st: 0, t: 0, go
     if (MINI.mode !== 'surf') { SURF.q = SURF.o = null; return; } SURF.q = [me.x, me.y, me.z]; const k = SURF.acc / SURF.T, o = SURF.o; me.x = o[0] + (me.x - o[0]) * k; me.y = o[1] + (me.y - o[1]) * k; me.z = o[2] + (me.z - o[2]) * k;
   },
   floor(S0) { const L = S0.line; while (SURF.li < L.length - 1 && (L[SURF.li][0] - me.x) * cs(L[SURF.li][3]) + (L[SURF.li][2] - me.z) * sn(L[SURF.li][3]) < 0) SURF.li++; return L[SURF.li][1] - 24; },
-  enter() { if (held()) { if ((SURF.nag || 0) < performance.now()) { SURF.nag = performance.now() + 3000; MINI.tellMe('Hands free, please', 'You cannot surf with that.'); } return; } MINI.mode = 'surf'; MINI.run = null; SURF.start(0, true); SURF.falls = 0; MINI_SND.flush(); MINI.tellMe('Surf', 'Hold A or D into the ramp. Never W. Steer with the mouse.\nHold Space to keep hopping and keep your speed. E takes you home.', 7); },
-  leave(q) { if (MINI.mode !== 'surf') return; MINI.mode = null; SURF.q = SURF.o = null; me.x = SURF.door.x + 2.6; me.y = YARD; me.z = SURF.door.z; me.vy = 0; me.yaw = 0; me.pitch = 0; MINI.kx = MINI.kz = 0; MINI.g = true; if (!q) SND.boing(); },
+  enter(map = 0) { if (held()) { if ((SURF.nag || 0) < performance.now()) { SURF.nag = performance.now() + 3000; MINI.tellMe('Hands free, please', 'You cannot surf with that.'); } return; } MINI.mode = 'surf'; MINI.run = null; SURF.map = map; SURF.start(map ? SURF.plan.length : 0, true); SURF.falls = 0; MINI_SND.flush(); MINI.tellMe(map ? 'The big wash' : 'Surf', 'Hold A or D into the ramp. Never W. Steer with the mouse.\nHold Space to keep hopping and keep your speed. E takes you home.', 7); },
+  leave(q) { if (MINI.mode !== 'surf') return; MINI.mode = null; SURF.q = SURF.o = null; me.x = SURF.door.x + 2.6; me.y = YARD; me.z = SURF.map ? PAD_AT.door.z : SURF.door.z; me.vy = 0; me.yaw = 0; me.pitch = 0; MINI.kx = MINI.kz = 0; MINI.g = true; if (!q) SND.boing(); },
   move(h) {
     const S0 = SURF.stages[SURF.st], k = me.keys, on = playing() && me.stun <= 0, v = SURF.v; let f = on ? (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) : 0, r = on ? (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) : 0; const l = Math.hypot(f, r) || 1, c = cs(me.yaw), s = sn(me.yaw), wx = (c * f - s * r) / l, wz = (s * f + c * r) / l, any = f || r;
     SURF.jb -= h; if (on && k.Space && (!any || Math.hypot(v[0], v[2]) > 5.6)) SURF.jb = Math.max(SURF.jb, .05); if (SURF.g) {      // holding Space hops for you in here, once you have a run up
@@ -3055,18 +3068,18 @@ const SURF = { stages: [], G: 18, CAP: .85, R: .5, v: [0, 0, 0], st: 0, t: 0, go
     }
     me.x += ox; me.y += oy; me.z += oz; me.vy = v[1]; SURF.on = !!lean; SURF.tilt += (lean * .09 - SURF.tilt) * Math.min(1, h * 7);
     const E = S0.end, q = (me.x - E.x) * cs(E.a) + (me.z - E.z) * sn(E.a); if (q > 0 && q < 5 && Math.hypot(me.y - E.y, (me.x - E.x) * -sn(E.a) + (me.z - E.z) * cs(E.a)) < 14) {
-      if (SURF.st < SURF.stages.length - 1) { MINI_SND.ding(); SURF.through(); MINI.tellMe(`Stage ${SURF.name[SURF.st].toLowerCase()}`, `${SURF.t.toFixed(1)} s so far`, 1.6); }
-      else { const t = Math.round(SURF.t * 100) / 100; send({ t: 'mini', a: 'surf', s: t }); SURF.leave(true); MINI_SND.ding(); SND.cash(); }
+      if (SURF.stages[SURF.st + 1]?.cont) { MINI_SND.ding(); SURF.through(); MINI.tellMe(SURF.label(SURF.st), `${SURF.t.toFixed(1)} s so far`, 1.6); }
+      else { const t = Math.round(SURF.t * 100) / 100; send({ t: 'mini', a: SURF.map ? 'wash' : 'surf', s: t }); SURF.leave(true); MINI_SND.ding(); SND.cash(); }
     } else if (me.y < SURF.floor(S0)) { SURF.falls++; SURF.start(SURF.st); SND.slip(); if (SURF.falls % 4 === 1) MINI.tellMe('Again', 'Press into the ramp: A if it is on your left, D if it is on your right.', 2.6); }
   }
 };
 const MINI = {
   // ---------------------------------------------------------- what this screen knows
   clock: 0, mode: null, kx: 0, kz: 0, g: false, on: null, run: null, know: {}, pick: null, mud: {}, sw: {}, air: {}, balls: new Map(), finds: [], up: [], splats: [], said: 0, face: 0, wasIn: false, step: 0,
-  s: { score: {}, pigScore: 0, pool: { x: -124, z: 38 }, loo: null, seams: [1, 1, 1, 1, 1, 1], paid: 0, gn: null, hats: {}, rec: { jump: [], loo: [], gnome: [], surf6: [] } },
+  s: { score: {}, pigScore: 0, pool: { x: -124, z: 38 }, loo: null, seams: [1, 1, 1, 1, 1, 1], paid: 0, gn: null, hats: {}, rec: { jump: [], loo: [], gnome: [], surf6: [], long: [], wash: [], ball: [], bin: [] } },
   own: { jump: 0, loo: 0 }, pg: { x: MINI_AT.pig.x, z: MINI_AT.pig.z, yaw: 2.4, st: 'home' },
   // ---------------------------------------------------------- what the host knows
-  h: { live: false, t: 0, ids: '', score: {}, pigScore: 0, pool: { x: -124, z: 38 }, poolT: 0, loo: null, seams: Array.from({ length: 6 }, () => ({ hp: 3, back: 0 })), paid: 0, run: -1, gn: null, hats: {}, knocks: 0, rec: { jump: [], loo: [], gnome: [], surf6: [] }, balls: [], n: 0, pig: null, pigT: 0, aloneT: 0, clockT: 0 },
+  h: { live: false, t: 0, ids: '', score: {}, pigScore: 0, pool: { x: -124, z: 38 }, poolT: 0, loo: null, seams: Array.from({ length: 6 }, () => ({ hp: 3, back: 0 })), paid: 0, run: -1, gn: null, hats: {}, knocks: 0, rec: { jump: [], loo: [], gnome: [], surf6: [], long: [], wash: [], ball: [], bin: [] }, balls: [], n: 0, pig: null, pigT: 0, aloneT: 0, clockT: 0 },
   per: new Map(),
   of(id) { let q = MINI.per.get(id); if (!q) MINI.per.set(id, q = { shove: 0, ball: 0, hits: 0, hitT: -9, by: null, byT: -9, down: -9, dig: 0, was: false, whack: 0 }); return q; },
   keep() { try { localStorage.setItem(MINI_KEY, JSON.stringify({ rec: MINI.h.rec, own: MINI.own, run: MINI.h.run, paid: MINI.h.paid })); } catch { /* private window */ } },
@@ -3082,12 +3095,12 @@ const MINI = {
   tell: (k, d = {}) => event('mini', { k, ...d }),
   sync() {
     const h = MINI.h, g = h.gn; h.clockT = 0;
-    MINI.tell('all', { c: MINI.clock, s: { score: h.score, pigScore: h.pigScore, pool: h.pool, loo: h.loo, seams: h.seams.map(s => s.back > h.t ? 0 : 1), paid: h.paid, gn: g ? { left: Math.max(0, g.end - h.t), score: g.score } : null, hats: h.hats, rec: h.rec } });
+    MINI.tell('all', { c: MINI.clock, s: { score: h.score, pigScore: h.pigScore, pool: h.pool, loo: h.loo, seams: h.seams.map(s => s.back > h.t ? 0 : 1), paid: h.paid, gn: g ? { left: Math.max(0, g.end - h.t), score: g.score } : null, hats: h.hats, rec: h.rec, pad: PAD.state() } });
   },
   inPit: p => Math.hypot(p.x - MINI_AT.pit.x, p.z - MINI_AT.pit.z) < MINI_AT.pit.out && p.y < YARD + 3.5,
   tick(dt) {
     const h = MINI.h, live = H.phase === 'garage' || H.phase === 'build';
-    if (live !== h.live) { h.live = live; Object.assign(h, { score: {}, pigScore: 0, loo: null, gn: null, balls: [], pig: null, aloneT: 0 }); MINI.per.clear(); MINI.sync(); }
+    if (live !== h.live) { h.live = live; Object.assign(h, { score: {}, pigScore: 0, loo: null, gn: null, balls: [], pig: null, aloneT: 0 }); MINI.per.clear(); PAD.reset(); MINI.sync(); }
     if (!live) return;
     h.t += dt; h.clockT += dt; let now = h.clockT > 5;
     if (h.run !== H.runs) { h.run = H.runs; h.paid = 0; MINI.keep(); now = true; }          // a new trip back to the yard: the mine pays again
@@ -3117,7 +3130,7 @@ const MINI = {
     }
     for (const s of h.seams) if (s.back && s.back <= h.t) { s.back = 0; s.hp = 3; now = true; }
     if (h.poolT && h.t > h.poolT) { h.poolT = 0; h.pool = { x: MINI_AT.loo.x - Math.round(rnd(30, 60)), z: Math.round(38 + rnd(-10, 10)) }; now = true; }
-    MINI.gnomeTick();
+    MINI.gnomeTick(); PAD.tick();
     if (now) MINI.sync();
   },
   knock(o, by, dx, dz, speed, up) {                                  // somebody gets shoved; returns what their screen needs
@@ -3199,10 +3212,11 @@ const MINI = {
         const x = num(m.x), z = num(m.z), d = clamp(Math.round(Math.hypot(x - MINI_AT.loo.x, z - MINI_AT.loo.z) * 10) / 10, 0, 140), miss = Math.hypot(x - h.pool.x, z - h.pool.z), bull = miss < 2.3, best = MINI.record('loo', p.name, d, 1);
         MINI.tell('landed', { p: p.id, d, miss: Math.round(miss), bull, best, x, z }); if (bull) { h.poolT = h.t + 3; feat('flush', p.id); } MINI.sync(); break;
       }
-      case 'surf': { const t = num(m.s); if (t < 30 || t > 3600) return; feat('surf', p.id); const best = MINI.record('surf6', p.name, t, -1); MINI.tell('surf', { p: p.id, t, best }); MINI.sync(); break; }
+      case 'surf': { const t = num(m.s); if (t < 30 || t > 3600) return; feat('surf', p.id); const best = MINI.record('surf6', p.name, t, -1); MINI.tell('surf', { p: p.id, s: t, best }); MINI.sync(); break; }
       case 'back': MINI.tell('back', { p: p.id }); break;
-      case 'top': { const t = num(m.s); if (t < 4 || t > 3600 || !near(MINI_AT.tower, 8)) return; feat('tower', p.id); const best = MINI.record('jump', p.name, t, -1); MINI.tell('top', { p: p.id, t, best }); MINI.sync(); break; }
+      case 'top': { const t = num(m.s); if (t < 4 || t > 3600 || !near(MINI_AT.tower, 8)) return; feat('tower', p.id); const best = MINI.record('jump', p.name, t, -1); MINI.tell('top', { p: p.id, s: t, best }); MINI.sync(); break; }
       case 'knock': { if (!near(MINI_AT.door, 5)) return; const n = h.knocks++; if (h.knocks >= MINI_KNOCK.length) { h.knocks = 0; h.hats[p.id] = 'tiny'; feat('door', p.id); } MINI.tell('knock', { p: p.id, n }); MINI.sync(); break; }
+      default: PAD.input(p, m, q, near);
     }
   },
 
@@ -3219,7 +3233,7 @@ const MINI = {
     switch (m.k) {
       case 'all': {
         if (Math.abs(m.c - M.clock) > .15 && !C.host) M.clock = m.c; const was = M.s; M.s = m.s; if (m.s.loo === C.id && !M.mode) M.sitDown(); if (M.mode === 'loo' && m.s.loo !== C.id) M.mode = null;
-        const key = JSON.stringify([m.s.score, m.s.pigScore, m.s.rec, m.s.gn?.score, m.s.paid, C.lobby?.players.map(p => p.name)]); if (key !== M.key) { M.key = key; for (const s of M.boards) s.redraw(m.s); } if (was.pool.x !== m.s.pool.x) M.poolY = 1; break;
+        const key = JSON.stringify([m.s.score, m.s.pigScore, m.s.rec, m.s.gn?.score, m.s.paid, C.lobby?.players.map(p => p.name)]); if (key !== M.key) { M.key = key; for (const s of M.boards) s.redraw(m.s); } if (was.pool.x !== m.s.pool.x) M.poolY = 1; PAD.caught(m.s.pad); break;
       }
       case 'shove': M.sw[m.p] = { t: 0, k: 'shove' }; if (!my) MINI_SND.swing(); if (m.hits.length || m.pig) { MINI_SND.splat(); SND.slap(); } for (const r of m.hits) { SND.oof(); M.shoved(r, nameOf(m.p)); }
         if (m.pig === 'no') { MINI_SND.oink(); M.pg.nod = .4; if (my) M.tellMe('He did not notice', 'Let him run into the tyres first.', 2); } if (m.pig === 'hurt') { MINI_SND.oink(); M.pg.nod = .5; burst(M.pg.x, YARD + 1.2, M.pg.z, 16, [MINI_MUD, 0xf2a0a8], 4, 0, .2, .8); } if (m.pig === 'down') { MINI_SND.squeal(); SND.splash(); burst(M.pg.x, YARD + .6, M.pg.z, 50, [MINI_MUD, MINI_MUD2, 0x7d5230], 7, 0, .2, 1.2); if (my) M.splash(3); } break;
@@ -3258,9 +3272,10 @@ const MINI = {
         if (my) { M.tellMe(m.bull ? 'Bullseye' : `${m.d} m`, m.bull ? 'Also a bath.' : m.best ? 'Nobody has been flushed further.' : m.miss < 6 ? `${m.miss} m from the pool. You could smell the chlorine.` : `${m.miss} m from the pool.`, 3.4); if (m.d > M.own.loo) { M.own.loo = m.d; M.keep(); } } else say(m.bull ? `${nameOf(m.p)} hit the pool.` : `${nameOf(m.p)} went ${m.d} m.`); break;
       }
       case 'back': delete M.air[m.p]; SND.boing(); { const P = MINI_AT.pipe; burst(P.x, YARD + 1.5, P.z, 24, [0x6fd0ff, WHITE, 0x7a6a3a], 5, 0, .18, .9); } break;
-      case 'surf': if (my) M.tellMe(`${m.t.toFixed(1)} seconds`, m.best ? 'Nobody has done it quicker.' : 'All six stages.', 5); else say(`${nameOf(m.p)} surfed the lot in ${m.t.toFixed(1)} s.`); break;
-      case 'top': SND.honk(0, .3); MINI_SND.ding(); { const T = MINI_AT.tower; burst(T.x, YARD + 14.5, T.z, 40, [0xffc91f, 0xd8322a, 0x37a7ff, WHITE], 7, 0, .22, 1.6); } if (my) { M.tellMe(`${m.t.toFixed(1)} seconds`, m.best ? 'Quickest anyone has ever complained.' : M.own.jump && m.t < M.own.jump ? 'Your best yet.' : 'The goose will see you now.', 4); if (!M.own.jump || m.t < M.own.jump) { M.own.jump = m.t; M.keep(); } } else say(`${nameOf(m.p)} got to the top in ${m.t.toFixed(1)} s.`); break;
+      case 'surf': if (my) M.tellMe(`${m.s.toFixed(1)} seconds`, m.best ? 'Nobody has done it quicker.' : 'All six stages.', 5); else say(`${nameOf(m.p)} surfed the lot in ${m.s.toFixed(1)} s.`); break;
+      case 'top': SND.honk(0, .3); MINI_SND.ding(); { const T = MINI_AT.tower; burst(T.x, YARD + 14.5, T.z, 40, [0xffc91f, 0xd8322a, 0x37a7ff, WHITE], 7, 0, .22, 1.6); } if (my) { M.tellMe(`${m.s.toFixed(1)} seconds`, m.best ? 'Quickest anyone has ever complained.' : M.own.jump && m.s < M.own.jump ? 'Your best yet.' : 'The goose will see you now.', 4); if (!M.own.jump || m.s < M.own.jump) { M.own.jump = m.s; M.keep(); } } else say(`${nameOf(m.p)} got to the top in ${m.s.toFixed(1)} s.`); break;
       case 'knock': MINI_SND.knock(); if (my || M.near) { M.tellMe(MINI_KNOCK[m.n], '', 2.6); } if (m.n === MINI_KNOCK.length - 1) { M.doorT = 4; MINI_SND.win(); if (!my) say(`${nameOf(m.p)} has a hat now.`); } break;
+      default: PAD.got(m, my);
     }
   },
 
@@ -3272,12 +3287,12 @@ const MINI = {
     me.near = true; me.stun -= dt; M.shift(); const g = M.on, n = Math.max(1, Math.ceil(dt / .017)), h = dt / n;
     if (C.tape != null || C.pull != null) { C.tape = C.pull = null; send({ t: 'build', a: 'tape', on: false }); send({ t: 'build', a: 'pull', on: false }); }
     if (g?.o && !M.mode) { me.x += g.dx; me.z += g.dz; me.y += g.dy; if (g.spin) { const a = g.spin * M.dc, x = me.x - g.x, z = me.z - g.z, c = Math.cos(a), s = Math.sin(a); me.x = g.x + x * c - z * s; me.z = g.z + x * s + z * c; me.yaw += a; } }
-    if (M.mode === 'surf') { SURF.run(dt); return true; }
+    if (M.mode === 'surf') { SURF.run(dt); return true; } if (M.mode === 'bin') { BIN.roll(dt); return true; }
     for (let i = 0; i < n; i++) M.mode === 'air' ? M.fly(h) : M.mode ? M.wait(h) : M.stride(h);
     return true;
   },
   shift() {                                                          // move the moving bits of the tower. Everyone works from the same clock
-    const M = MINI, t = M.clock; if (M.shiftT === t) { for (const p of M.move) p.dx = p.dy = p.dz = 0; return; } M.dc = Math.min(.1, Math.max(0, t - (M.shiftT ?? t))); M.shiftT = t;
+    const M = MINI, t = M.clock; if (M.shiftT === t) { if (M.due) { M.due = false; return; } for (const p of PAD.move) p.dx = p.dy = p.dz = 0; for (const p of M.move) p.dx = p.dy = p.dz = 0; return; } M.dc = Math.min(.1, Math.max(0, t - (M.shiftT ?? t))); M.shiftT = t; M.due = true; PAD.shift(t);
     for (const p of M.move) {
       const x = p.x, y = p.y, z = p.z, a = p.amp ? p.amp * Math.sin(t * p.rate + p.ph) : 0; p.x = p.hx + a * p.ax; p.y = p.hy + a * p.ay; p.z = p.hz + a * p.az;
       if (p.sag) { if (M.on === p && !p.drop) { p.load += M.dc; if (p.load > 1.15) { p.drop = .0001; SND.creak(); } } else if (!p.drop) p.load = Math.max(0, p.load - M.dc * 2); if (p.drop) { p.drop += M.dc; p.off = true; if (p.drop > 3) { p.drop = 0; p.load = 0; p.off = false; } } }
@@ -3306,7 +3321,7 @@ const MINI = {
     }
     if (M.g && !M.on) M.last = null; hopBump(x0, z0, h);
     if (Math.hypot(me.x - SURF.door.x, me.z - SURF.door.z) < 1 && me.y < YARD + 1 && me.stun <= 0) { SURF.enter(); if (M.mode) return; me.x += .5; }
-    me.x = Math.max(me.x, A.west); me.z = clamp(me.z, A.south, A.north); if (me.x > -56.8 && (me.z > 37.4 || me.z < 5)) me.x = -56.8;
+    PAD.after(x0, h); if (M.mode) return; if (me.x > -56.8 && (me.z > 37.4 || me.z < 5)) me.x = -56.8;
     if (truck.visible && Math.abs(me.x - truck.position.x + 1) < 5 && Math.abs(me.z - 27) < 1.8 && me.y < YARD + 2.4 && !(M.truckT > M.clock)) { M.truckT = M.clock + 1.5; M.kz = me.z > 27 ? 9 : -9; M.kx = C.t < 4 ? 9 : -9; me.vy = 9; M.g = false; me.stun = .7; C.shake = 1.2; SND.hit(); SND.oof(); M.tellMe('Delivery', 'Your scrap has arrived.', 2.4); }
     const mv = Math.abs(f) + Math.abs(r); me.step += mv * h * 9 * (me.slide > 0 ? 0 : me.gait); if (mud && mv && M.g && (M.step += h) > .32) { M.step = 0; MINI_SND.squelch(); }
   },
@@ -3327,7 +3342,7 @@ const MINI = {
     me.vy = 0; M.mode = 'done'; M.t = 0; send({ t: 'mini', a: 'land', x: +me.x.toFixed(2), z: +me.z.toFixed(2) });
   },
   phase() {                                                          // the yard has moved on: whatever you were doing, you have stopped
-    const M = MINI, yardy = C.phase === 'garage' || C.phase === 'build'; M.ph = C.phase; M.run = M.on = M.last = null; M.truckT = 0;
+    const M = MINI, yardy = C.phase === 'garage' || C.phase === 'build'; M.ph = C.phase; M.run = M.on = M.last = null; M.truckT = 0; PAD.phase();
     if (M.mode === 'surf' && C.phase !== 'build') SURF.leave(true);
     if (C.phase !== 'build') { M.mode = null; M.kx = M.kz = M.face = 0; M.air = {}; M.splats.length = 0; M.said = 0; M.fill = null; if (me.stun > 0) me.stun = 0; }
     if (C.phase === 'garage') M.mud = {}; if (!yardy) { M.up = []; for (const b of M.balls.values()) b.o.removeFromParent(); M.balls.clear(); for (const f of M.finds) f.o.removeFromParent(); M.finds.length = 0; Object.assign(M.pg, { tx: MINI_AT.pig.x, tz: MINI_AT.pig.z, tyaw: 2.4, st: 'home' }); M.pick = null; }
@@ -3336,7 +3351,7 @@ const MINI = {
   // ========================================================== CLICKS AND KEYS. Carrying scrap always wins
   free: () => playing() && MINI.near && !held() && me.stun <= 0 && (C.phase === 'garage' || C.phase === 'build'),
   press(e) {                                                         // e = true for the E key, false for a click
-    const M = MINI, a = M.pick; if (!M.free()) return; const go = (d) => send({ t: 'mini', yaw: me.yaw, pitch: me.pitch, ...d });
+    const M = MINI, a = M.pick; if (!M.free()) return; const go = (d) => send({ t: 'mini', yaw: me.yaw, pitch: me.pitch, ...d }); if (PAD.press(e, a)) return;
     if (M.mode === 'surf' && e) { SURF.leave(); return; }
     if (M.mode === 'loo') { if (e) M.getUp(); else M.fill = 0; return; } if (M.mode) return;
     if (a?.k === 'pit') { if (e) { if (M.clock < (M.ballT || 0)) return; M.ballT = M.clock + .8; M.know.ball = true; go({ a: 'ball' }); } else { if (M.clock < (M.shoveT || 0)) return; M.shoveT = M.clock + .37; M.know.shove = true; M.sw[C.id] = { t: 0, k: 'shove' }; MINI_SND.swing(); go({ a: 'shove' }); } return; }
@@ -3348,14 +3363,15 @@ const MINI = {
   lift() { const M = MINI; if (M.mode === 'loo' && M.fill !== null) { if (M.fill > .12 && playing()) M.flush(); else M.fill = null; } },
   flap() { const M = MINI; hopPress(); if (M.mode === 'loo') { if (M.free() && M.fill === null) M.fill = 0; } else if (M.mode === 'air' && M.flaps > 0) { M.flaps--; me.vy += 1.5; SND.flap(); } },
   look() {                                                           // what is in front of you, and the one line about it
-    const M = MINI; M.pick = null; if (!M.near || held() || M.mode === 'air' || M.mode === 'done') return ''; if (M.mode === 'surf') return SURF.g ? 'E to go home' : ''; if (M.mode === 'loo') return M.fill === null ? 'Hold click to fill the cistern. Let go to flush.\nE to change your mind' : '';
+    const M = MINI; M.pick = null; if (M.mode === 'bin') return ''; if (!M.near || held() || M.mode === 'air' || M.mode === 'done') return ''; if (M.mode === 'surf') return SURF.g ? 'E to go home' : ''; if (M.mode === 'loo') return M.fill === null ? 'Hold click to fill the cistern. Let go to flush.\nE to change your mind' : '';
     const o = camera.position, d = camera.getWorldDirection(_p), A = MINI_AT; let best = 1.2; const lk = (x, y, z, r, reach, what) => { const px = x - o.x, py = y - o.y, pz = z - o.z, t = px * d.x + py * d.y + pz * d.z; if (t < 0 || t > reach) return; const off = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - t * t)) / r; if (off < 1 && off < best) { best = off; M.pick = what; } };
     if (MINI.inPit(me)) { M.pick = { k: 'pit' }; return me.stun > 0 || (M.know.shove && M.know.ball) ? '' : 'Click to shove. E to throw mud'; }
     M.seam.forEach((s, i) => { if (M.s.seams[i]) lk(s[0], YARD + s[1], s[2], 1, 3.2, { k: 'seam', i, text: M.know.dig ? '' : 'Click to dig' }); });
     if (M.gnear && M.s.gn) { M.up.forEach((u, i) => { if (u && !u.bop && u.t < u.d + .15) { const q = M.hole(i); lk(q[0], YARD + .55, q[1], .75, 3.6, { k: 'gnome', i }); } }); return ''; }
     if (!M.s.gn) lk(A.mallet.x, YARD + 1, A.mallet.z, .9, 3.4, { k: 'mallet', text: 'Click to pick a fight with the gnomes' });
     lk(A.loo.x, YARD + 1, A.loo.z, 1.2, 3.6, { k: 'loo', text: M.s.loo ? `${nameOf(M.s.loo)} is in there` : 'Click to sit down' }); lk(A.door.x - .1, YARD + .4, A.door.z, .6, 3, { k: 'door', text: 'Click to knock' }); lk(A.tower.x + .2, YARD + 13.2, A.tower.z + .9, .9, 3.4, { k: 'goose', text: 'Click to complain' });
-    return M.pick?.text || (M.run ? `${(M.clock - M.run.t).toFixed(1)}` : '');
+    if (me.x < A.west) lk(PAD_AT.bins.x, YARD + .9, PAD_AT.bins.z, 1.1, 4.5, { k: 'bin', text: PAD.race ? 'Wait for this lot to finish' : 'Click to put the bins out' });
+    return M.pick?.text || PAD.line() || (M.run ? `${(M.clock - M.run.t).toFixed(1)}` : '');
   },
 
   // ========================================================== DRAWING, once a frame, just before the screen is painted
@@ -3386,10 +3402,10 @@ const MINI = {
     // the paddock
     M.poolY = Math.max(0, (M.poolY || 0) - dt * 1.2); M.poolM.position.set(M.s.pool.x, YARD + 8 * M.poolY * M.poolY, M.s.pool.z); M.poolM.rotation.y = M.poolY * 5; for (const b of M.bouncy) { b.wob = Math.max(0, (b.wob || 0) - dt); b.o.scale.y = b.s * (1 + Math.sin(now / 35) * b.wob * .35); }
     M.doorT = Math.max(0, (M.doorT || 0) - dt); M.doorM.rotation.y += ((M.doorT ? -1.9 : 0) - M.doorM.rotation.y) * Math.min(1, dt * 7); M.man.position.x = A.door.x + .25 - (M.doorT ? .45 * Math.min(1, (4 - M.doorT) * 3) : 0); M.man.visible = M.doorT > 0; M.man.position.y = YARD + Math.abs(Math.sin(now / 120)) * .03;
-    if (yardy && C.lobby) M.mine(dt, now);
+    PAD.frame(dt, now); if (yardy && C.lobby) M.mine(dt, now);
   },
   mine(dt, now) {                                                    // this player's hands, eyes and one line of text
-    const M = MINI, b = C.beans.get(C.id), sw = M.sw[C.id], A = MINI_AT; if (!b || !M.near) return; M.face = Math.max(0, M.face - dt);
+    const M = MINI, b = C.beans.get(C.id), sw = M.sw[C.id], A = MINI_AT; if (!b || !M.near) return; M.face = Math.max(0, M.face - dt); if (M.mode === 'bin') { BIN.camera(b); return; }
     if (M.mode === 'air' || M.mode === 'done') {
       const v = M.v, l = Math.hypot(v[0], v[2]) || 1, q = M.mode === 'done' ? 5 : 6.5; b.first(false); if (M.mode === 'air') M.cd = [v[0] / l, v[2] / l]; const [cx, cz] = M.cd || [-1, 0];
       camera.position.set(me.x - cx * q, Math.max(YARD + 1.2, me.y + (M.mode === 'done' ? 3 : 2 - clamp(me.vy * .06, -1.6, 1))), me.z - cz * q); camera.lookAt(me.x + cx * 5, me.y + .4 + (M.mode === 'done' ? -1 : clamp(me.vy * .12, -4, 1.5)), me.z + cz * 5); return;
@@ -3442,7 +3458,7 @@ MINI.load();
   const box = (x, z, w, d, top, h = 9, more = {}) => { const o = { x, z, w, d, y: Y + top, h, ...more }; S.push(o); return o; };
   { // the trees that were standing here: a trunk and the green after it are one tree
     const P = geoCache.get('cliff')?.attributes, c = new THREE.Color(), is = (i, hex) => { c.setHex(hex); return Math.abs(P.color.getX(i) - c.r) + Math.abs(P.color.getY(i) - c.g) + Math.abs(P.color.getZ(i) - c.b) < .01; };
-    if (P) for (let i = 0; i < P.color.count;) { if (!is(i, 0x7a5638)) { i += 3; continue; } let j = i, x = 0, z = 0; while (j < P.color.count && is(j, 0x7a5638)) { x += P.position.getX(j); z += P.position.getZ(j); j++; } x /= j - i; z /= j - i; while (j < P.color.count && (is(j, 0x3f9a4a) || is(j, 0x56ad4c))) j++; if (x < -52 && z > -9.8 && z < 49.5) for (let k = i; k < j; k++) P.position.setY(k, -60); i = j; }
+    if (P) for (let i = 0; i < P.color.count;) { if (!is(i, 0x7a5638)) { i += 3; continue; } let j = i, x = 0, z = 0; while (j < P.color.count && is(j, 0x7a5638)) { x += P.position.getX(j); z += P.position.getZ(j); j++; } x /= j - i; z /= j - i; while (j < P.color.count && (is(j, 0x3f9a4a) || is(j, 0x56ad4c))) j++; if ((x < -52 && z > -9.8 && z < 49.5) || (x < -84 && z > -52 && z < 0)) for (let k = i; k < j; k++) P.position.setY(k, -60); i = j; }
     if (P) P.position.needsUpdate = true;
   }
   SURF.build(); SURF.skin = []; const quad = (g, c, a, b, d, e) => { const t = new Float32Array([a, b, d, a, d, e, a, d, b, a, e, d].flat()), q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(t, 3)); q.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(t.length), 3)); g.add(q, c); };
@@ -3462,7 +3478,7 @@ MINI.load();
   // ---- fence, gate, road barrier
   stat('minifence', g => {
     const plank = (x, z, side) => { const h = (x < -91.9 && z > 32.5 && z < 43.5 ? .75 : 1.45) + rs(-.12, .16), c = rs() < .2 ? 0x9c6335 : rs() < .15 ? 0x7fb0c4 : 0xb97a45; side ? g.box(.1, h, 1.05, c, x, Y + h / 2, z, 0, 0, rs(-.05, .05)) : g.box(1.05, h, .1, c, x, Y + h / 2, z, 0, 0, rs(-.05, .05)); };
-    for (let z = 4.6; z < 22.6; z += 1.18) plank(-56.4, z, 1); for (let z = 31.9; z < 45; z += 1.18) plank(-56.4, z, 1); for (let z = -5; z < 4.6; z += 1.18) plank(-56.4, z, 1); for (let z = -5.4; z < 45; z += 1.18) if (z < 22.4 || z > 31.4) plank(-92, z, 1); for (let x = -91.4; x < -56; x += 1.18) { if (x < -86.6 || x > -71.4) plank(x, -6, 0); plank(x, 45, 0); }
+    for (let z = 4.6; z < 22.6; z += 1.18) plank(-56.4, z, 1); for (let z = 31.9; z < 45; z += 1.18) plank(-56.4, z, 1); for (let z = -5; z < 4.6; z += 1.18) plank(-56.4, z, 1); for (let z = -5.4; z < 45; z += 1.18) if ((z < 22.4 || z > 31.4) && Math.abs(z - PAD_AT.gate.z) > PAD_AT.gate.w + .5) plank(-92, z, 1); for (let x = -91.4; x < -56; x += 1.18) { if (x < -86.6 || x > -71.4) plank(x, -6, 0); plank(x, 45, 0); }
     for (const z of [22.7, 31.3]) { g.box(.34, 5.6, .34, 0x8d5a2f, -56.4, Y + 2.8, z); g.ball(.3, 0xffc91f, -56.4, Y + 5.75, z); g.tor(.62, .26, INK, -56.4 + .1, Y + .28, z + (z < 27 ? -1 : 1), Math.PI / 2); } g.box(.22, .24, 8.9, 0x8d5a2f, -56.4, Y + 5.35, 27); g.box(.1, 1.5, 6.9, WOOD, -56.42, Y + 4.55, 27);
     for (let i = 0; i < 9; i++) { const z = 23.4 + i * .9; g.cyl(.02, .2, .36, [0xd8322a, 0xffc91f, 0x37a7ff, 0x4cc46a][i % 4], -56.4, Y + 5.95 - .22 * Math.sin((i + .5) / 9 * Math.PI), z, Math.PI, 0, 0, 4); }
     for (const z of [22.9, 31.1]) g.box(.3, 1.2, .3, 0xd8322a, -91.8, Y + .6, z);
@@ -3565,9 +3581,293 @@ MINI.load();
   bounce(L.x - 36, 45.5, 2.6, 2, mesh('f:cow', FOE_GEO.cow), 1.2, true); bounce(L.x - 47, 30, 2.6, 2, mesh('f:cow', FOE_GEO.cow), 1.2, true); const mat = g => { for (let k = 0; k < 2; k++) { g.box(3.2, .5, 3.6, 0xf3eee3, k * .1, .27 + k * .52, 0, 0, k * .12); for (let i = -3; i < 4; i++) g.box(3.22, .51, .12, k ? 0xe58793 : 0x8fb7dd, k * .1, .27 + k * .52, i * .5, 0, k * .12); } }; bounce(L.x - 58, 38, 1.1, 2.1, mesh('minimat', mat)); bounce(L.x - 70, 46, 1.1, 2.1, mesh('minimat', mat)); bounce(L.x - 68, 31, 1.1, 2.1, mesh('minimat', mat));
   // ---- what you hold: these sit in front of the camera
   const tool = MINI.tool = group(), gauge = MINI.gauge = group(); MINI.handPick = mesh('minipick', MINI.pickGeo, false); MINI.handPick.scale.setScalar(.55); MINI.handMallet = mesh('minimallet', MINI.malletGeo, false); MINI.handMallet.scale.setScalar(.5); tool.add(MINI.handPick, MINI.handMallet);
-  MINI.water = mesh('miniwater', g => g.box(.07, .4, .03, 0x37a7ff), false); MINI.water.position.z = .03; gauge.add(mesh('minigauge', g => { g.box(.12, .46, .03, WHITE); g.box(.08, .41, .032, 0x2a2a30); g.box(.16, .04, .05, 0xd9a441, 0, .24, 0); g.box(.16, .04, .05, 0xd9a441, 0, -.24, 0); for (let i = 1; i < 5; i++) g.box(.03, .008, .04, 0xd8322a, .055, -.2 + i * .08, .01); }, false), MINI.water); scene.add(tool, gauge); tool.visible = gauge.visible = false; tool.turn = Math.PI / 2 - .25;
+  MINI.water = mesh('miniwater', g => g.box(.07, .4, .03, 0x37a7ff), false); MINI.water.position.z = .03; gauge.add(mesh('minigauge', g => { g.box(.12, .46, .03, WHITE); g.box(.08, .41, .032, 0x2a2a30); g.box(.16, .04, .05, 0xd9a441, 0, .24, 0); g.box(.16, .04, .05, 0xd9a441, 0, -.24, 0); for (let i = 1; i < 5; i++) g.box(.03, .008, .04, 0xd8322a, .055, -.2 + i * .08, .01); }, false), MINI.water); scene.add(tool, gauge); tool.visible = gauge.visible = false; tool.turn = Math.PI / 2 - .25; MINI.kit = { board, paper, list, post, box, quad };
 }
 if (DEBUG) window.MINI = MINI;
+
+// ============================================================ THE PADDOCK (past the back fence: the long way round, bin night, the beach ball, and a second lot of surf)
+// Same deal as the back yard: PAD.tick and PAD.input run on the host, PAD.got and PAD.frame on every screen, and each player moves themselves.
+// Everything on the long way round is worked out from MINI.clock, so it is in the same place for everybody.
+const LONG_X = u => -98 - u, LONG_Z = [13, -.5], LONG_MOAN = ['Bindies', 'Bindies again', 'More bindies', 'Bare feet, too', 'Still bindies'];
+const PAD = {
+  move: [], cps: [], run: null, falls: 0, ball: { on: false, n: 0, f: [PAD_AT.ball.x, YARD + .55, PAD_AT.ball.z], v: [0, 0, 0], g: 0, t: 0, by: null }, race: null, wash: [],
+  h: { ball: null, race: null, n: 0 },
+
+  // ========================================================== THE HOST
+  fresh: (wait = 0) => ({ on: false, n: 0, f: [PAD_AT.ball.x, YARD + .55, PAD_AT.ball.z], v: [0, 0, 0], g: 0, t0: 0, by: null, who: [], wait }),
+  reset() { PAD.h.ball = null; PAD.h.race = null; },
+  state() { const h = PAD.h, t = MINI.h.t, b = h.ball, r = h.race; return { ball: b?.on ? { f: b.f, v: b.v, g: b.g, n: b.n, by: b.by, t: t - b.t0 } : null, race: r ? { ids: r.ids, left: r.go - t } : null }; },
+  ballAt: (b, t) => [b.f[0] + b.v[0] * t, b.f[1] + b.v[1] * t - b.g * t * t / 2, b.f[2] + b.v[2] * t],
+  tick() {
+    const h = PAD.h, t = MINI.h.t, b = h.ball ||= PAD.fresh(), r = h.race;
+    if (b.on && PAD.ballAt(b, t - b.t0)[1] < YARD + .4) { b.low ||= t; if (t - b.low > .22) {                // a moment's grace, for whoever is a long way from the host
+      let best = false; for (const id of b.who) if (who(id)) { if (b.n > 1) best = MINI.record('ball', who(id).name, b.n, 1) || best; if (b.n >= 20) MINI.h.hats[id] = 'ring'; }
+      MINI.tell('ballend', { n: b.n, by: b.by, who: b.who, best }); h.ball = PAD.fresh(t + 1.2); MINI.sync(); } }
+    if (r) { r.ids = r.ids.filter(who); if (!r.ids.length) { h.race = null; MINI.tell('binover', { list: [] }); } else if (t > r.go + 75 || r.ids.every(id => r.done[id])) PAD.podium(); }
+  },
+  podium() {
+    const h = PAD.h, r = h.race, list = Object.entries(r.done).filter(([id]) => who(id)).sort((a, b) => a[1] - b[1]); h.race = null;
+    if (list.length && (r.n > 1 || r.best)) MINI.h.hats[list[0][0]] = 'lid'; MINI.tell('binover', { list, n: r.n }); MINI.sync();
+  },
+  input(p, m, q, near) {
+    const h = PAD.h, t = MINI.h.t;
+    switch (m.a) {
+      case 'bump': {
+        const b = h.ball, A = PAD_AT.ball; if (!b || num(m.n, -1) !== b.n || t < b.wait || !near(A, A.r + 4)) return; const c = PAD.ballAt(b, b.on ? t - b.t0 : 0); if (!near({ x: c[0], z: c[2] }, 3.4)) return;
+        const crowd = H.players.filter(o => Math.hypot(o.x - A.x, o.z - A.z) < A.r + 3).length > 1; if (b.on && (t - b.t0 < .45 * b.v[1] / b.g * 2 || (crowd && b.by === p.id))) return;
+        const n = b.n + 1, y = clamp(c[1], YARD + .9, YARD + 2.6), g = Math.min(45, 5.2 + .36 * n), vy = 6.6, T = (vy + Math.sqrt(vy * vy + 2 * g * (y - YARD - 1))) / g, want = 2.6 + n * .24; let to = [A.x, A.z], off = 99;
+        for (let i = 0; i < 24; i++) { const a = rnd(6.283), d = Math.sqrt(rnd()) * (A.r - .8), x = A.x + d * Math.cos(a), z = A.z + d * Math.sin(a), e = Math.abs(Math.hypot(x - c[0], z - c[2]) - want); if (e < off) { off = e; to = [x, z]; } }
+        if (!b.who.includes(p.id)) b.who.push(p.id); Object.assign(b, { on: true, n, f: [c[0], y, c[2]], v: [(to[0] - c[0]) / T, vy, (to[1] - c[2]) / T], g, t0: t, by: p.id, low: 0 }); MINI.tell('bounce', { n, f: b.f, v: b.v, g, by: p.id, crowd }); break;
+      }
+      case 'bin': {
+        const r = h.race; if (!near(PAD_AT.bins, 7)) return; if (!r) h.race = { go: t + (H.players.length > 1 ? 7 : 3.4), ids: [p.id], n: 1, done: {}, best: false }; else if (t < r.go - .6 && !r.ids.includes(p.id) && r.ids.length < 8) { r.ids.push(p.id); r.n = r.ids.length; } else return;
+        MINI.tell('bins', { ids: h.race.ids, left: h.race.go - t, p: p.id }); break;
+      }
+      case 'binend': {
+        const r = h.race, s = Math.round(num(m.s) * 100) / 100; if (!r || !r.ids.includes(p.id) || r.done[p.id] || s < 8 || s > 75 || s > t - r.go + 1.5 || !near(BIN.end, 26)) return;
+        r.done[p.id] = s; const best = MINI.record('bin', p.name, s, -1); r.best ||= best; MINI.tell('binhome', { p: p.id, s, best, place: 1 + Object.values(r.done).filter(v => v < s).length, n: r.n }); MINI.sync(); break;
+      }
+      case 'binout': { const r = h.race; if (r && r.ids.includes(p.id) && !r.done[p.id]) r.ids = r.ids.filter(id => id !== p.id); break; }
+      case 'long': {                       // the host keeps count of the checkpoints, so nobody just turns up at the end
+        const i = num(m.i, -1), c = PAD.cps[i]; if (!c || !near(c, 9)) return; if (i === 0) { q.long = { t0: t, n: 0 }; return; } if (!q.long || i !== q.long.n + 1) return; q.long.n = i; if (i < 4) return;
+        const s = Math.round(num(m.s) * 100) / 100, ok = s >= 15 && s < 3600 && s < t - q.long.t0 + 3; q.long = null; if (!ok) return; feat('long', p.id); MINI.tell('longend', { p: p.id, s, best: MINI.record('long', p.name, s, -1) }); MINI.sync(); break;
+      }
+      case 'wash': { const s = num(m.s); if (s < 25 || s > 3600) return; feat('wash', p.id); MINI.tell('washed', { p: p.id, s, best: MINI.record('wash', p.name, s, -1) }); MINI.sync(); break; }
+    }
+  },
+
+  // ========================================================== EVERY SCREEN
+  caught(s) {                              // somebody who arrived half way through something
+    if (!s) return; const b = PAD.ball; if (s.ball && (!b.on || b.n < s.ball.n)) Object.assign(b, s.ball, { on: true }); if (!s.ball && b.on && b.t > 1.5 && PAD.ballAt(b, b.t)[1] < YARD - 3) PAD.rest(); if (s.race && !PAD.race) PAD.race = { ids: s.race.ids, t: -s.race.left, done: {} };
+  },
+  rest() { const A = PAD_AT.ball; Object.assign(PAD.ball, { on: false, n: 0, f: [A.x, YARD + .55, A.z], v: [0, 0, 0], g: 0, t: 0, by: null, hold: 0 }); },
+  got(m, my) {
+    const M = MINI, b = PAD.ball;
+    switch (m.k) {
+      case 'bounce': Object.assign(b, { on: true, n: m.n, f: m.f, v: m.v, g: m.g, t: 0, by: m.by, hold: 0, crowd: m.crowd }); if (M.near) { MINI_SND.bop(); tone('sine', 300 + 22 * Math.min(40, m.n), 420 + 26 * Math.min(40, m.n), .12, .16); } if (m.n === 1 && my !== undefined && PAD.byBall()) M.tellMe('Keep it up', 'Get under it.' + (m.crowd ? ' Nobody hits it twice in a row.' : ''), 2.6); break;
+      case 'ballend': PAD.rest(); PAD.ball.t = -1.2; if (M.near) MINI_SND.sad(); if (m.who.includes(C.id) || PAD.byBall()) M.tellMe(m.n === 1 ? 'One' : `${m.n} in a row`, m.best ? 'Nobody has done better.' : m.n < 5 ? 'It is a beach ball. It wants to float.' : m.who.length > 1 ? `${nameOf(m.by)} touched it last. Just saying.` : 'It is on the grass now. With the bindies.', 3.6); break;
+      case 'bins': { const mine = m.ids.includes(C.id); PAD.race = { ids: m.ids, t: -m.left, done: {} }; if (mine && M.mode !== 'bin') { if (M.mode || C.phase !== 'build' && C.phase !== 'garage') { send({ t: 'mini', a: 'binout' }); break; } BIN.sit(m.ids.indexOf(C.id)); } if (m.p !== C.id || m.ids.length < 2) { if (M.near && !mine) M.tellMe('Bin night', `${nameOf(m.p)} is putting the bins out. Click the bin to join in.`, 4); else if (!M.near) say(`${nameOf(m.p)} is putting the bins out.`); } SND.clang(); break; }
+      case 'binhome': if (PAD.race) PAD.race.done[m.p] = m.s; if (m.p === C.id) { m.place === 1 ? MINI_SND.win() : MINI_SND.ding(); M.tellMe(m.n > 1 ? ['First', 'Second', 'Third', 'Fourth', 'Fifth'][m.place - 1] || `${m.place}th` : `${m.s.toFixed(1)} seconds`, m.n > 1 ? `${m.s.toFixed(1)} s` : m.best ? 'Nobody has put them out quicker.' : 'The truck has been. Try again next week.', 3.4); } else if (M.near) say(`${nameOf(m.p)} got the bins out in ${m.s.toFixed(1)} s.`); break;
+      case 'binover': PAD.race = null; if (m.list.length && m.n > 1) say(`${nameOf(m.list[0][0])} wins bin night. There is a lid.`); break;
+      case 'longend': MINI_SND.win(); SND.honk(0, .3); { const c = PAD.cps[4]; burst(c.x, c.y + 3, c.z, 40, [0xffc91f, 0xd8322a, 0x37a7ff, WHITE], 7, 0, .22, 1.6); } if (m.p === C.id) M.tellMe(`${m.s.toFixed(1)} seconds`, m.best ? 'Nobody has gone the long way quicker.' : PAD.falls ? `And ${PAD.falls} ${PAD.falls > 1 ? 'lots' : 'lot'} of bindies.` : 'Not one bindi.', 5); else say(`${nameOf(m.p)} went the long way round in ${m.s.toFixed(1)} s.`); break;
+      case 'washed': if (m.p === C.id) M.tellMe(`${m.s.toFixed(1)} seconds`, m.best ? 'Nobody has come out cleaner.' : 'Washed, rinsed, spun.', 5); else say(`${nameOf(m.p)} did the big wash in ${m.s.toFixed(1)} s.`); break;
+    }
+  },
+  byBall: () => MINI.near && !MINI.mode && Math.hypot(me.x - PAD_AT.ball.x, me.z - PAD_AT.ball.z) < PAD_AT.ball.r + 3,
+  phase() { PAD.run = null; if (C.phase !== 'garage' && C.phase !== 'build') { if (MINI.mode === 'bin') BIN.out(true); PAD.race = null; PAD.rest(); } },
+
+  // ---- moving bits, and what your feet are on
+  shift(t) { const far = me.x > -84 && MINI.shiftT > 1; for (const p of PAD.move) { if (far) { p.dx = p.dy = p.dz = 0; p.stale = true; continue; } const x = p.x, y = p.y, z = p.z; p.go(p, t); p.dx = p.x - x; p.dy = p.y - y; p.dz = p.z - z; if (p.stale || Math.hypot(p.dx, p.dy, p.dz) > .6) p.dx = p.dy = p.dz = 0; p.stale = false; } },
+  walls(x0) {
+    const A = MINI_AT, P = PAD_AT, G = P.gate, w = A.west, gap = Math.abs(me.z - G.z) < G.w;
+    if (me.x < w && me.x > P.edge) { if (!gap) { if (x0 >= w) me.x = w; else if (x0 <= P.edge) me.x = P.edge; else me.z = clamp(me.z, G.z - G.w, G.z + G.w); } } else if (me.x <= P.edge && x0 >= w && !gap) me.x = w; else if (me.x >= w && x0 <= P.edge && !gap) me.x = P.edge;
+    if (me.x >= w) me.z = clamp(me.z, A.south, A.north); else if (me.x <= P.edge) { me.x = Math.max(me.x, P.west); me.z = clamp(me.z, P.south, P.north); }
+  },
+  after(x0, h) {
+    const M = MINI, D = PAD_AT.door, on = M.on; let r = PAD.run; if (Math.hypot(me.x - D.x, me.z - D.z) < 1 && me.y < YARD + 1 && me.stun <= 0) { SURF.enter(1); if (M.mode) return; me.x += .5; } PAD.walls(x0); if (me.x > MINI_AT.west) return;
+    if (on?.cp === 0 && (!r || !r.cp) && !held()) { if (!r) PAD.falls = 0; r = PAD.run = { t: 0, cp: 0 }; return; } if (!r) return;
+    if (!r.t) send({ t: 'mini', a: 'long', i: 0 }); r.t += h;
+    if (on?.cp === r.cp + 1) { r.cp++; const last = r.cp === 4; send({ t: 'mini', a: 'long', i: r.cp, s: Math.round(r.t * 100) / 100 }); if (last) PAD.run = null; else { MINI_SND.ding(); burst(on.x, on.y + .4, on.z, 16, [0x4cc46a, WHITE], 4, 0, .16, .8); } }
+    else if (M.g && !on) {                 // on the grass
+      const c = PAD.cps[r.cp]; if (!r.cp && Math.hypot(me.x - c.x, me.z - c.z) < 4.4) { PAD.run = null; return; } SND.oof(); SND.slip(); burst(me.x, YARD + .2, me.z, 12, [0x79c250, 0xc7b45a], 3, 0, .12, .6); M.tellMe(LONG_MOAN[Math.min(PAD.falls, 4)], '', 1.3); PAD.falls++;
+      Object.assign(me, { x: c.x, y: c.y + .05, z: c.z, vy: 0, yaw: c.yaw, pitch: -.12 }); M.kx = M.kz = 0; HOP.n = 0; M.on = null; C.shake = .5;
+    }
+  },
+  line: () => PAD.run?.cp && MINI.on?.cp === PAD.run.cp ? 'E to go home' : '',
+  press(e, a) {
+    if (MINI.mode === 'bin') { if (e) BIN.out(); return true; }
+    if (e && PAD.line()) { const c = PAD.cps[0]; PAD.run = null; Object.assign(me, { x: c.x + 3.4, y: YARD, z: c.z - 2.4, vy: 0, yaw: PI }); SND.boing(); return true; }
+    if (a?.k === 'bin') { if (PAD.race && (PAD.race.t > -.6 || PAD.race.ids.includes(C.id))) SND.nope(); else send({ t: 'mini', a: 'bin' }); return true; } return false;
+  },
+  hud() {
+    if (C.phase !== 'garage' && C.phase !== 'build') return null; const b = PAD.ball; if (MINI.mode === 'bin') return BIN.hud(); if (PAD.run) return [PAD.run.t.toFixed(1), PAD.run.cp ? `${PAD.run.cp} of 3` : '']; if (b.on && PAD.byBall()) return [`${b.n}`, b.crowd && b.by === C.id ? 'Leave it for somebody else' : '']; return null;
+  },
+  lit(o) { const c = camera.position, k = MINI.mode === 'surf' ? 0 : clamp((-86 - c.x) / 8, 0, 1); return o.set(clamp(c.x, k ? -220 : -80, -8), YARD, 17 + (c.z - 17) * k); },      // the shadows come with you
+
+  // ========================================================== DRAWING
+  frame(dt, now) {
+    const M = MINI, t = M.clock, b = PAD.ball, A = PAD_AT.ball, surf = M.mode === 'surf' && SURF.map === 1; for (const o of PAD.wash) o.visible = surf; PAD.world.visible = me.x < -40 && !surf && C.phase !== 'title'; if (PAD.race) PAD.race.t += dt;
+    if (C.lobby) for (const p of C.lobby.players) PAD.dress(p, now); if (!PAD.world.visible) return;
+    for (const p of PAD.move) if (p.m) { p.m.position.set(p.x, p.y, p.z); p.draw?.(p.m, p, t); } for (const p of PAD.springs) { p.wob = Math.max(0, (p.wob || 0) - dt * 2); p.m.scale.y = 1 + Math.sin(now / 35) * p.wob * .35; }
+    PAD.cps.forEach((c, i) => { if (c.flag) { const up = PAD.run && PAD.run.cp >= i ? 1 : 0; c.up = (c.up || 0) + (up - (c.up || 0)) * Math.min(1, dt * 6); c.flag.position.y = c.y + 1.0 + 1.35 * c.up; c.flag.rotation.y = Math.sin(now / 400 + i) * .25; } });
+    // the ball
+    b.t += dt; let q = PAD.ballAt(b, b.on ? b.t : 0); if (b.on && b.hold > 0) { b.hold -= dt; b.t -= dt; } if (b.on && q[1] < YARD + .5) q[1] = YARD + .5; PAD.ballM.position.set(...q); if (b.on) { PAD.ballM.rotation.x += dt * b.v[2] * .9; PAD.ballM.rotation.z -= dt * b.v[0] * .9; }
+    const ring = PAD.ringM; ring.visible = b.on; if (b.on) { const T = (b.v[1] + Math.sqrt(b.v[1] ** 2 + 2 * b.g * (b.f[1] - YARD - 1))) / b.g, e = clamp(b.t / T, 0, 1); ring.position.set(b.f[0] + b.v[0] * T, YARD + .09, b.f[2] + b.v[2] * T); ring.scale.setScalar(2.1 - 1.2 * e); }
+    if (PAD.byBall() && b.t > (b.on ? 1.15 * b.v[1] / b.g : 0) && !(b.hold > 0) && me.stun <= 0 && !held() && !(b.on && b.crowd && b.by === C.id) && now > (PAD.bumpT || 0) && Math.hypot(me.x - q[0], me.z - q[2]) < 1.3 && q[1] > me.y - .3 && q[1] < me.y + 2.35) { PAD.bumpT = now + 260; b.hold = .25; send({ t: 'mini', a: 'bump', n: b.n }); }
+  },
+  dress(p, now) {                          // rubber rings, lids, and whoever is in a bin
+    const b = C.beans.get(p.id), h = MINI.s.hats[p.id], r = PAD.race; if (!b) return; const own = p.id === C.id, inBin = own ? MINI.mode === 'bin' : !!(r && r.ids.includes(p.id) && b.root.visible && Math.abs(b.root.position.x - BIN.end.x) < 90 && b.root.position.z < PAD_AT.bins.z - 6);
+    if (!b.pad) { if (h !== 'ring' && h !== 'lid' && !inBin) return; b.pad = { ring: at(mesh('padring', g => { for (let i = 0; i < 8; i++) g.tor(.5, .13, i % 2 ? 0xd8322a : WHITE, 0, 0, 0, PI / 2, 0, i * PI / 4, PI / 4); }), 0, .5, 0), lid: at(mesh('padlid', g => { g.box(.86, .07, .74, 0xffc91f, 0, 0, 0); g.box(.76, .05, .62, 0xffd64f, 0, .05, 0); g.cyl(.05, .05, .5, 0xd9a010, -.42, .02, 0, PI / 2, 0, 0, 8); }), -.02, 1.31, 0), bin: mesh('padbin', BIN.shape) }; b.tilt.add(b.pad.ring, b.pad.lid); b.root.add(b.pad.bin); }
+    const seen = b.body.visible; b.pad.ring.visible = seen && h === 'ring' && !inBin; b.pad.lid.visible = seen && h === 'lid'; b.pad.bin.visible = inBin; if (inBin) { b.tilt.position.y = .3; const w = now / 70; b.handTo([.5, .95 + .06 * Math.sin(w), .3], [.5, .95 + .06 * Math.cos(w), -.3]); } else if (b.binned) b.tilt.position.y = 0; b.binned = inBin;
+  }
+};
+// Bin night. You, a wheelie bin, and a hill. A and D lean it, W tucks in, S drags your feet, Space hops.
+const BIN = {
+  s: 0, u: 0, v: 0, w: 0, y: 0, vy: 0, t: 0, spin: 0, P: [], junk: [], oil: [], W: 5, end: { x: 0, z: 0 },
+  shape: g => { g.box(.78, .82, .72, 0x2f7d45, 0, .55, 0); g.box(.86, .1, .8, 0x27683a, 0, .95, 0); g.box(.66, .5, .04, 0x3a9354, 0, .55, .37); g.box(.66, .5, .04, 0x3a9354, 0, .55, -.37); for (const z of [.36, -.36]) for (const x of [.3, -.3]) g.cyl(.17, .17, .1, INK, x, .17, z, PI / 2, 0, 0, 12); g.box(.06, .7, .66, 0xffc91f, -.5, .72, 0, 0, 0, .35); g.box(.02, .2, .3, WHITE, .4, .62, 0); },
+  build() {
+    const raw = [], mix = (a, b, k) => a + (b - a) * k; let L = 0; for (let i = 0; i <= 900; i++) { const k = i / 900, e = Math.min(1, k * 6, (1 - k) * 5), x = mix(-164, -123, k) + 25 * sn(k * 2 * PI * 1.55 + .4) * e * e * (3 - 2 * e), z = mix(-318, -34, k); if (i) L += Math.hypot(x - raw[i - 1][0], z - raw[i - 1][1]); raw.push([x, z, L]); }
+    const n = Math.floor(L / 2); let j = 0; for (let i = 0; i <= n; i++) { const s = i * 2; while (j < 899 && raw[j + 1][2] < s) j++; const a = raw[j], b = raw[j + 1], k = clamp((s - a[2]) / (b[2] - a[2]), 0, 1), f = s / L; let y = 27 * Math.max(0, 1 - f * 1.03) ** 1.3; for (const [c, h] of [[.2, 1.2], [.37, 1.8], [.56, 1.7], [.74, 1.9]]) y += h * Math.exp(-(((s - c * L) / 4.4) ** 2)); if (s < 10) y = 27 * (1 - 10 / L * 1.03) ** 1.3 + .3; BIN.P.push({ x: mix(a[0], b[0], k), y: YARD + .12 + y, z: mix(a[1], b[1], k) }); }
+    const P = BIN.P; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)]; p.a = Math.atan2(b.z - a.z, b.x - a.x); p.sl = (b.y - a.y) / (2 * (Math.min(n, i + 1) - Math.max(0, i - 1))); }); P.forEach((p, i) => { p.c = (P[Math.min(n, i + 1)].a - P[Math.max(0, i - 1)].a) / 4; }); BIN.L = n * 2; BIN.line = BIN.L - 18; const E = BIN.at(BIN.line); BIN.end = { x: E.x, z: E.z };
+    const r = seeded(77); let row = 0; for (let s = 34; s < BIN.line - 14; s += r(11, 15)) { row++; if (row % 4 === 0) BIN.oil.push({ s, u: r(-3.4, 3.4) }); else if (row % 5 === 2) { const gap = r(-3, 3); for (let u = -4.2; u <= 4.3; u += 1.4) if (Math.abs(u - gap) > 1.75) BIN.junk.push({ s, u, k: 1 }); } else { BIN.junk.push({ s, u: r(-3.9, 3.9), k: row % 3 }); if (row % 2) BIN.junk.push({ s: s + 5, u: r(-3.9, 3.9), k: 2 }); } }
+  },
+  at(s) { const P = BIN.P, f = clamp(s / 2, 0, P.length - 1.001), i = Math.floor(f), k = f - i, a = P[i], b = P[i + 1], q = {}; for (const c in a) q[c] = a[c] + (b[c] - a[c]) * k; return q; },
+  sit(i) { const B = BIN; MINI.mode = 'bin'; PAD.run = null; Object.assign(B, { s: 6 - 2.4 * Math.floor(i / 5), u: (i % 5 - 2) * 1.8, v: 0, w: 0, vy: 0, spin: 0, sent: false, air: 0, fin: 0, cam: null, hit: new Set(), beep: 9 }); B.y = B.at(B.s).y; B.put(); MINI.tellMe('Bin night', 'A and D to lean, Space to hop. Mind the gnomes.', 3); },
+  put() { const B = BIN, p = B.at(B.s); me.x = p.x - sn(p.a) * B.u; me.z = p.z + cs(p.a) * B.u; me.y = B.y; me.vy = 0; me.yaw = p.a + clamp(B.w * .05, -.5, .5) + B.spin * 9; me.pitch = 0; me.duck = 0; },
+  out(q) { if (MINI.mode !== 'bin') return; const B = BIN; if (!B.sent && !q) send({ t: 'mini', a: 'binout' }); MINI.mode = null; MINI.kx = MINI.kz = 0; Object.assign(me, { x: PAD_AT.bins.x - 1 + rnd(2), y: YARD, z: PAD_AT.bins.z + 3, vy: 0, yaw: -PI / 2, pitch: 0 }); if (!q) SND.boing(); },
+  roll(dt) {
+    const B = BIN, R = PAD.race; if (!R && !B.sent) return B.out(); B.t = R ? R.t : B.t + dt; const n = Math.ceil(dt / .012), h = dt / n; if (B.t < 0) { const c = Math.ceil(-B.t); if (c !== B.beep && c < 4) SND.beep(0); B.beep = c; B.v = 0; } else if (B.beep) { B.beep = 0; SND.beep(1); SND.creak(); B.v = 6.5; }
+    if (B.t >= 0) for (let i = 0; i < n && MINI.mode === 'bin'; i++) B.go(h); if (MINI.mode === 'bin') B.put();
+  },
+  go(h) {
+    const B = BIN, k = me.keys, on = playing() && !B.sent, p = B.at(B.s), st = on ? (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) : 0, low = B.y <= p.y + .02;
+    B.spin = Math.max(0, B.spin - h); B.w += (st * (3.4 + .24 * B.v) * (B.spin ? .3 : 1) - B.w) * Math.min(1, h * (low ? 6.5 : 1.6)); if (low) B.w -= p.c * B.v * B.v * .55 * h;
+    if (low) { B.v += (-12 * p.sl - .3 - B.v * B.v * (on && k.KeyW ? .0024 : .0038) - (on && k.KeyS ? 9 : 0)) * h; if (B.sent) B.v -= 9 * h; else if (B.v < 3) B.v += 5 * h; } B.v = clamp(B.v, 0, 30);
+    B.s += B.v * h; B.u += B.w * h; const q = B.at(B.s), W = B.W - .5; if (Math.abs(B.u) > W) { B.u = Math.sign(B.u) * W; if (Math.abs(B.w) > 3) { SND.clang(); C.shake = Math.max(C.shake, .3); B.v *= .93; } B.w *= -.45; }
+    if (low) { B.vy = B.v * p.sl; if (on && k.Space && !B.held) { B.vy += 4.7; SND.toss(); } } B.held = k.Space; B.vy -= 13 * h; B.y += B.vy * h; if (B.y <= q.y || (low && B.vy < 1.5 && B.y - q.y < .015)) { if (B.air > .35) { SND.hit(); C.shake = Math.max(C.shake, .35); } B.y = q.y; B.air = 0; } else B.air += h;
+    const up = B.y - q.y; if (up < .75) { for (const o of B.junk) if (!B.hit.has(o) && Math.abs(o.s - B.s) < .8 && Math.abs(o.u - B.u) < .95) { B.hit.add(o); B.v *= .45; B.spin = .7; B.w += (B.u > o.u ? 1 : -1) * 3; SND.hit(); MINI_SND.bop(); SND.oof(); C.shake = .8; burst(me.x, me.y + .6, me.z, 22, [0xd8322a, WHITE, 0x37a7ff, 0xff8a1f], 5, 0, .2, .9); } if (up < .3) for (const o of B.oil) if (!B.hit.has(o) && Math.abs(o.s - B.s) < 1.5 && Math.abs(o.u - B.u) < 1.5) { B.hit.add(o); B.v = Math.min(29, B.v + 5); MINI_SND.flush(); burst(me.x, me.y + .2, me.z, 16, [INK, 0x4a3b62, 0x9268e0], 4, 0, .16, .7); } }
+    if (PAD.race) for (const id of PAD.race.ids) { const b = id !== C.id && C.beans.get(id); if (!b || !b.root.visible) continue; const dx = b.root.position.x - q.x, dz = b.root.position.z - q.z, c = cs(q.a), s = sn(q.a), al = dx * c + dz * s, si = dz * c - dx * s - B.u; if (Math.abs(al) < 1.1 && Math.abs(si) < 1 && !(B.bash > B.t)) { B.bash = B.t + .4; B.w -= Math.sign(si || 1) * 6.5; if (al < 0) B.v += 1.5; SND.clang(); C.shake = Math.max(C.shake, .4); } }
+    if (!B.sent && B.s >= B.line) { B.sent = true; send({ t: 'mini', a: 'binend', s: Math.round(B.t * 100) / 100 }); } if (B.sent && ((B.fin += h) > 2.6 || B.s > B.L - 2)) B.v = 0; if (B.fin > 2.8) B.out(true);
+  },
+  camera(b) { const B = BIN, p = B.at(B.s), c = cs(p.a), s = sn(p.a), x = me.x - c * 5.4 + s * B.u * .25, z = me.z - s * 5.4 - c * B.u * .25, y = B.y + 2.9; b.first(false); b.tag.visible = false; const o = B.cam ||= [x, y, z], k = .35; o[0] += (x - o[0]) * k; o[1] += (y - o[1]) * .2; o[2] += (z - o[2]) * k; camera.position.set(o[0] + rnd(-1, 1) * C.shake * .1, o[1], o[2]); const q = B.at(B.s + 9); camera.lookAt(q.x - sn(q.a) * B.u * .5, Math.min(q.y, B.y) + 1.1, q.z + cs(q.a) * B.u * .5); camera.rotateZ(-B.w * .012); },
+  hud() { const B = BIN, R = PAD.race; if (B.t < 0) return [`${Math.ceil(-B.t)}`, R?.ids.length > 1 ? `${R.ids.length} bins` : '']; let n = 1; if (R) for (const id of R.ids) if (id !== C.id && (R.done[id] || (C.beans.get(id)?.root.position.z ?? -999) > me.z)) n++; return [`${Math.round(B.v * 3.6)} km/h`, `${B.t.toFixed(1)}${R?.ids.length > 1 ? `   ${['1st', '2nd', '3rd'][n - 1] || n + 'th'}` : ''}`]; }
+};
+{ // ---- the place. Everything that keeps still is a few big meshes
+  const Y = YARD, W = PAD.world = group(), { board, paper, list, post, quad } = MINI.kit, S = MINI.solid, X = LONG_X, [Z1, Z2] = LONG_Z, rs = seeded(33), stat = (key, fn, cast = true) => { const m = mesh(key, fn, cast, true); W.add(m); return m; }; yard.add(W); PAD.springs = [];
+  const box = (x, z, w, d, top, h = .6, more = {}) => { const o = { x, z, w, d, y: Y + top, h, ...more }; S.push(o); return o; }, go = (o, fn, m, draw) => { Object.assign(o, { go: fn, m, draw, dx: 0, dy: 0, dz: 0 }); if (m) W.add(m); else o.o = true; if (m && o.w !== undefined) o.o = m; PAD.move.push(o); fn(o, 0); return o; };
+  const plain = (w, h, col, a, b, x, y, z, ry, ink = '#1b1a17') => W.add(at(sign(w, h, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); put(g, a, w / 2, b ? h * .56 : h * .72, h * (b ? .5 : .62), ink, 'center', 700, w - .3); if (b) put(g, b, w / 2, h * .87, h * .22, ink, 'center', 600, w - .3); }, 110), x, Y + y, z, ry));
+  // ---- wire fence, dead grass, the gate and the way in
+  stat('padfence', g => {
+    const P = PAD_AT, line = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 5); for (let i = 0; i <= n; i++) g.box(.16, 1.3 + rs(.15), .16, 0x8d7a60, x0 + (x1 - x0) * i / n, Y + .65, z0 + (z1 - z0) * i / n, 0, rs(.6), rs(-.05, .05)); for (const y of [.4, .75, 1.1]) g.bar(x0, Y + y, z0, x1, Y + y, z1, .022, STEEL, 3); };
+    line(-93.2, 18, -212.6, 18); line(-212.6, 18, -212.6, -42.6); line(-212.6, -42.6, -132, -42.6); line(-114, -42.6, -93.2, -42.6); line(-93.2, -42.6, -93.2, -6);
+    for (let i = 0; i < 26; i++) g.cyl(rs(3, 8), rs(3, 8), .04, [0x8fbf55, 0xa9b94f, 0x86b34a, 0xb7bb5e][i % 4], rs(-205, -99), Y + .012 + i * .0006, rs(-36, 12), 0, 0, 0, 11);
+    for (let i = 0; i < 150; i++) { const x = rs(-209, -97), z = rs(-40, 16.5); if (Math.hypot(x - P.ball.x, z - P.ball.z) < 8.6 || (Math.abs(x + 122) < 9 && z < -18)) continue; for (let k = 0; k < 3; k++) g.cyl(.004, .06, rs(.22, .5), [0xc7b45a, 0x9aa644, 0x6fae48][(i + k) % 3], x + rs(-.25, .25), Y + .15, z + rs(-.25, .25), rs(-.4, .4), 0, rs(-.4, .4), 3); }
+    const G = P.gate; for (const e of [-1, 1]) { const z = G.z + e * (G.w + .45); g.box(.3, 4.3, .3, 0x8d5a2f, -92, Y + 2.15, z); g.ball(.26, e > 0 ? 0xd8322a : 0x37a7ff, -92, Y + 4.42, z); g.tor(.55, .22, INK, -92.6, Y + .24, z + e * .5, PI / 2); } g.box(.2, .22, 5, 0x8d5a2f, -92, Y + 4.1, G.z); g.box(.1, 1.0, 4.4, WOOD, -92, Y + 3.45, G.z);
+    g.box(16, .05, 3.4, 0xb8976a, -99.6, Y + .03, 10.2, 0, .1); g.box(3, .05, 26, 0xb8976a, -101.5, Y + .035, -1.5, 0, -.1); g.box(5, .055, 3, 0xb8976a, -109, Y + .03, -27, 0, .3);
+  });
+  for (const e of [-1, 1]) plain(4.3, .95, '#4cc46a', e > 0 ? 'FURTHER OUT THE BACK' : 'BACK TO THE BACK', e > 0 ? 'Mind the bindies' : '', -92 + e * .07, 3.45, PAD_AT.gate.z, e > 0 ? FACE.py : FACE.my);
+  { // a signpost by the road, because nobody looks behind a mine
+    const px = -69.4, pz = 23.2; stat('padpost', g => { g.box(.16, 3.6, .16, WOOD, px, Y + 1.8, pz); g.ball(.14, 0xffc91f, px, Y + 3.65, pz); });
+    [['The long way round', '#4cc46a', 3.2, .16], ['Bin night', '#ffc91f', 2.66, .1], ['Beach ball', '#7fd8ff', 2.12, .2], ['Surf, and the big wash', '#ff9cc2', 1.58, -.12]].forEach(([s, c, y, r]) => { const m = sign(2.6, .44, (g, w, h) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(.3, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(.3, h); g.fill(); put(g, s, .36, .32, .29, '#1b1a17', 'left', 700, w - .5); }, 160); m.material.side = THREE.DoubleSide; m.material.transparent = true; m.geometry.translate(-1, 0, 0); at(m, px + .1, Y + y, pz + .1, PI / 2 - .62 + r); m.material.emissive.setHex(0x8a8a8a); W.add(m); });
+  }
+  // ---- THE LONG WAY ROUND. u runs along the first side and back down the second
+  const cp = (i, u, z, w, top, yaw, d = w) => { const o = box(X(u), z, w, d, top, top > 1.2 ? .3 : top, { cp: i, yaw }); PAD.cps[i] = o; if (i && i < 4) { o.flag = mesh('padflag', g => { g.box(.02, .5, .8, 0x4cc46a, 0, .25, .42); g.box(.03, .16, .26, WHITE, 0, .25, .4); }); at(o.flag, o.x + w - .2, o.y + 1, o.z + d - .2); W.add(o.flag); } return o; };
+  const start = cp(0, 0, Z1, 1.7, .8, PI), c1 = cp(1, 46, Z1, 1.7, 2.6, PI), c2 = cp(2, 97, Z1, 1.8, 2.0, -PI / 2), c3 = cp(3, 49.5, Z2, 1.6, 2.0, 0), last = cp(4, 6.4, Z2, 2, 2.5, 0), lp = box(X(97), Z2, 1.7, 1.7, 1.6, .3);
+  // washing line: planks where the washing should be
+  const plankU = [4.9, 9.1, 13.3, 17.5]; plankU.forEach((u, i) => { const m = group(mesh('padplank', g => { g.box(2.1, .12, .95, 0xc98850, 0, -.06, 0); for (const x of [-.7, 0, .7]) g.box(.05, .13, .96, 0x9c6335, x, -.06, 0); }), mesh('padropes', g => { for (const x of [-.95, .95]) { g.bar(x, 0, -.42, x, 3.4, 0, .02, WHITE, 4); g.bar(x, 0, .42, x, 3.4, 0, .02, WHITE, 4); g.box(.1, .34, .12, x > 0 ? 0xd8322a : 0x37a7ff, x, 3.42, 0); } })); go(box(X(u), Z1, 1.05, .48, 1.4, .14), (o, t) => { const a = sn(t * 1.35 + i * 1.9); o.z = Z1 + 1.15 * a; o.y = Y + 1.4 + .16 * a * a; }, m, (m, o) => { m.children[1].rotation.x = -Math.asin((o.z - Z1) / 3.4); }); });
+  // drums, rolling about on two rails
+  const drumU = [22.6, 27.7, 32.8]; drumU.forEach((u, i) => { const m = mesh('paddrum' + i % 2, g => { const c = i % 2 ? 0xd8322a : 0x2f7fc4; g.cyl(.62, .62, 1.7, c, 0, 0, 0, PI / 2, 0, 0, 14); for (const z of [-.84, -.28, .28, .84]) g.cyl(.66, .66, .07, i % 2 ? 0xa3242e : 0x1f5f9c, 0, 0, z, PI / 2, 0, 0, 14); for (const z of [.87, -.87]) { g.cyl(.52, .52, .02, STEEL, 0, 0, z, PI / 2, 0, 0, 14); g.cyl(.1, .1, .05, INK, .3, .1, z, PI / 2, 0, 0, 8); } }); const pv = group(m); pv.pos = m; go(box(X(u), Z1, .42, .86, 1.55, .5), (o, t) => { o.x = X(u) + 1.35 * sn(t * 1.15 + i * 2.2); }, pv, (g, o) => { m.position.y = -.62; m.rotation.z = -(o.x - X(u)) / .62; }); });
+  // see-saw: a dozen short bits that go up and down together
+  const seeU = 39.3, tilt = t => .29 * clamp(1.55 * sn(t * 1.05), -1, 1); for (let i = -6; i < 6; i++) { const lx = (i + .5) * .5; go(box(X(seeU) + lx, Z1, .26, .62, 1.55, .3), (o, t) => { o.y = Y + 1.55 + lx * Math.tan(tilt(t)); }); }
+  go({ x: X(seeU), y: Y + 1.55, z: Z1 }, () => {}, mesh('padsee', g => { g.box(6.1, .14, 1.24, 0xffc91f, 0, -.07, 0); for (const x of [-2.6, 2.6]) { g.box(.5, .15, 1.26, 0xd8322a, x, -.07, 0); g.bar(x * .8, 0, -.45, x * .8, .5, -.45, .03, STEEL); g.bar(x * .8, 0, .45, x * .8, .5, .45, .03, STEEL); g.bar(x * .8, .5, -.45, x * .8, .5, .45, .03, STEEL); } }), (m, o, t) => { m.rotation.z = tilt(t); });
+  // chest freezers with somebody's fridge doors on
+  const frzU = [52.2, 57.6, 63]; frzU.forEach((u, i) => { box(X(u), Z1, 1.95, 1.05, 2.0, 2); const hx = X(u) + .95, hz = Z1 + 1.02, ang = t => PI / 2 * clamp(.5 - .85 * cs(t * 1.5 - i * 1.3), 0, 1); [.45, .95, 1.45, 1.85].forEach(d => go({ x: hx, z: hz, r: .15, y: Y + 3.75, h: 1.7 }, (o, t) => { const a = ang(t); o.x = hx - d * cs(a); o.z = hz - d * sn(a); })); go({ x: hx, y: Y + 2.05, z: hz }, () => {}, mesh('paddoor' + i, g => { const c = [0xf4f6f8, 0x9fd8cf, 0xf2c879][i]; g.box(1.95, 1.65, .16, c, -1.0, .85, 0); g.box(1.75, 1.4, .06, WHITE, -1.0, .85, -.1); for (const y of [.35, .8]) g.box(1.5, .14, .16, 0xc9d6dc, -1.0, y, -.18); g.box(.07, .5, .1, STEEL, -1.75, 1.0, .12); g.ball(.09, 0xffc91f, -.8, 1.3, .1, 1, 1, .4); g.ball(.08, 0xd43d6b, -1.2, 1.1, .1, 1, 1, .4); g.bar(0, -.02, 0, 0, 1.72, 0, .06, STEEL); }), (m, o, t) => { m.rotation.y = -ang(t); }); });
+  // the clothes hoist
+  const hoU = 73.7, hoW = .8, hoR = 3.7; go({ x: X(hoU), y: Y, z: Z1 }, () => {}, mesh('padhoist', g => { const R = hoR; for (let i = 0; i < 4; i++) { const a = i * PI / 2, b = a + PI / 2; g.bar(0, 4.5, 0, R * cs(a), 5.1, R * sn(a), .06, STEEL); g.bar(0, 3.7, 0, R * .6 * cs(a), 4.86, R * .6 * sn(a), .035, STEEL); for (const q of [.45, .72, 1]) g.bar(R * q * cs(a), 4.5 + .6 * q, R * q * sn(a), R * q * cs(b), 4.5 + .6 * q, R * q * sn(b), .015, WHITE, 3); for (const e of [-.55, .55]) g.bar(R * cs(a), 5.1, R * sn(a), R * cs(a) - sn(a) * e, 2.25, R * sn(a) + cs(a) * e, .02, WHITE, 3); const mx = R * .86 * cs(a + PI / 4) * .72, mz = R * .86 * sn(a + PI / 4) * .72; g.box(.05, .95, 1.15, [0xff5a4d, 0xf7f5ee, 0x37a7ff, 0xffc91f][i], mx, 4.4, mz, 0, -a - PI / 4); g.box(.05, .5, .7, [0xf7f5ee, 0xd43d6b, 0xf7f5ee, 0x4cc46a][i], mx * 1.02 - sn(a + PI / 4) * .95, 4.6, mz * 1.02 + cs(a + PI / 4) * .95, 0, -a - PI / 4); } }), (m, o, t) => { m.rotation.y = -t * hoW; });
+  for (let i = 0; i < 4; i++) go(Object.assign(box(X(hoU), Z1, .8, .8, 2.2, .5), { r: .82 }), (o, t) => { const a = t * hoW + i * PI / 2; o.x = X(hoU) + hoR * cs(a); o.z = Z1 + hoR * sn(a); }, mesh('padbasket' + i % 2, g => { const c = i % 2 ? 0xff7fb8 : 0x37a7ff; g.cyl(.82, .62, .5, c, 0, -.27, 0, 0, 0, 0, 14); g.tor(.8, .07, WHITE, 0, -.03, 0, PI / 2); g.cyl(.76, .76, .04, 0xf4f1e0, 0, -.02, 0, 0, 0, 0, 14); g.box(.6, .05, .4, 0xffc91f, .2, .0, .1, 0, .5); g.box(.5, .05, .35, 0xd43d6b, -.25, .0, -.2, 0, -.4); }), (m, o, t) => { m.rotation.y = -t * hoW - i * PI / 2; }); S.push({ x: X(hoU), z: Z1, r: .14, y: Y + 4.4, h: 4.4 });
+  // run up, long gap
+  box(X(85.1), Z1, 4, .8, 2.0, .3);
+  // trolleys, coming the wrong way
+  const troZ = t => ((t * 2.1) % 14) - 1.2; for (let i = 0; i < 4; i++) go(box(X(97), Z2, .62, .72, 1.7, .5), (o, t) => { const z = Z2 + .3 + troZ(t + i * 14 / 4 / 2.1), e = Math.max(0, 1.4 - (z - Z2), z - (Z1 - 1.5)); o.z = z; o.y = Y + 1.72 - Math.min(1, e * .8) * .72; o.off = e > 1.05; }, mesh('padtrolley', g => { g.box(1.2, .5, 1.36, 0xb9c2c9, 0, -.28, 0); g.box(1.26, .06, 1.44, 0xd8322a, 0, -.03, 0); for (let k = -2; k < 3; k++) { g.box(1.22, .44, .05, 0x7f8b93, 0, -.3, k * .28); g.box(.05, .44, 1.38, 0x7f8b93, k * .25, -.3, 0); } g.bar(-.55, .1, -.75, .55, .1, -.75, .045, 0xd8322a); for (const x of [-.5, .5]) { g.bar(x, -.05, -.7, x, .1, -.75, .03, STEEL); for (const z of [-.5, .5]) g.cyl(.1, .1, .07, INK, x, -.62, z, 0, 0, PI / 2, 9); } }));
+  // mattresses
+  [90, 83.5, 77].forEach((u, i) => { const o = box(X(u), Z2, 1.25, 1.25, .95, .9, { jump: 8.2 }), m = o.m = at(mesh('padmat' + i % 2, g => { for (let k = 0; k < 2; k++) { g.box(2.5, .44, 2.5, 0xf3eee3, 0, .24 + k * .46, 0, 0, k * .08); for (let j = -3; j < 4; j++) g.box(2.52, .45, .1, (i + k) % 2 ? 0xe58793 : 0x8fb7dd, 0, .24 + k * .46, j * .34, 0, k * .08); } }), o.x, Y, o.z); W.add(m); PAD.springs.push(o); });
+  // fence tops
+  const fen = [[70.4, .9, Z2, 2.0, .9], [66.2, 2.3, Z2, 2.0, .17], [60.3, 2.3, Z2 + 1.0, 2.25, .17], [54.6, 2.1, Z2 - .3, 2.0, .17]]; fen.forEach(([u, w, z, top, d]) => box(X(u), z, w, d, top, d > .5 ? .3 : top));
+  // bins, and their lids
+  const binU = [45.7, 43, 40.3, 37.6, 34.9], lid = (t, i) => { const f = ((t / 3.3 - i * .13) % 1 + 1) % 1; return f < .36 ? Math.min(1, f / .07, (.36 - f) / .07) : 0; }; binU.forEach((u, i) => go(box(X(u), Z2, .47, .52, 1.55, .12), (o, t) => { o.off = lid(t, i) > .25; }, mesh('padlid' + i % 3, g => { const c = [0xffc91f, 0xd8322a, 0x37a7ff][i % 3]; g.box(.96, .09, 1.06, c, 0, -.045, .52); g.box(.8, .05, .86, c, 0, .0, .52); }), (m, o, t) => { m.position.z = Z2 - .52; m.rotation.x = -2.1 * lid(t, i); }));
+  // a plank with tyres going across it
+  const beU = 27, beW = 5.4; box(X(beU), Z2, beW, .55, 1.7, .2); [31, 27.4, 23.8].forEach((u, i) => { const L = 3.5; go({ x: X(u), z: Z2, r: .4, y: Y + 3.0, h: 1.25 }, (o, t) => { o.z = Z2 + 2.5 * sn(t * 1.7 + i * 1.5); }, mesh('padtyre', g => { g.tor(.5, .22, INK, 0, 0, 0, 0, PI / 2, 0); g.tor(.5, .1, 0x44444c, .12, 0, 0, 0, PI / 2, 0); g.bar(0, .5, 0, 0, L, 0, .03, 0xd9c79c, 4); }), (m, o) => { const a = Math.asin((o.z - Z2) / L * .98); m.position.y = Y + 2.35 + L - L * cs(a); m.rotation.x = -a; }); });
+  // car jacks
+  [17.7, 13.2].forEach((u, i) => go(box(X(u), Z2, .95, .95, 1.8, .3), (o, t) => { o.y = Y + 1.75 + 1.0 * sn(t * 1.1 + i * PI); }, group(mesh('padjack', g => { g.box(1.9, .3, 1.9, 0xd8322a, 0, -.15, 0); for (const z of [-.6, 0, .6]) g.box(1.92, .31, .16, 0xf7f5ee, 0, -.15, z); }), mesh('padjackleg', g => { for (const s of [1, -1]) for (const z of [.5, -.5]) g.bar(-.7 * s, 0, z, .7 * s, 1, z, .06, STEEL, 5); }, true)), (m, o) => { const l = m.children[1], hh = o.y - .3 - Y - .1; l.position.y = -.3 - hh; l.scale.y = hh; }));
+  stat('padcourse', g => {
+    const pallet = (x, z, w, d, top, col) => { const n = Math.max(1, Math.round(top / .27)); for (let i = 0; i < n; i++) { const y = Y + top * (i + .5) / n; for (const e of [-1, 0, 1]) g.box(w * 2 - .1, top / n * .5, .22, 0x9c6335, x, y - .03, z + e * (d - .2)); for (let k = 0; k < 6; k++) g.box(w * 2 / 6 - .08, top / n * .32, d * 2, i % 2 ? 0xb97a45 : 0xc98850, x - w + (k + .5) * w / 3, y + top / n * .32, z); } if (col) { g.box(w * 1.5, .035, d * 1.5, col, x, Y + top + .005, z); g.box(w * 1.2, .04, d * 1.2, WHITE, x, Y + top + .005, z); g.box(w * .9, .045, d * .9, col, x, Y + top + .005, z); } };
+    const table = (x, z, w, d, top, col, mat) => { g.box(w * 2, .16, d * 2, col, x, Y + top - .08, z); for (const e of [-1, 1]) { for (const f of [-1, 1]) g.box(.16, top - .1, .16, 0x8d5a2f, x + e * (w - .15), Y + (top - .1) / 2, z + f * (d - .15)); } g.box(w * 2 + .02, .1, .12, 0x8d5a2f, x, Y + top - .2, z + d - .1); g.box(w * 2 + .02, .1, .12, 0x8d5a2f, x, Y + top - .2, z - d + .1); if (mat) { g.box(w * 1.3, .035, d * 1.3, mat, x, Y + top + .005, z); g.box(w, .04, d, WHITE, x, Y + top + .005, z); } };
+    const flagpole = c => { g.bar(c.x + c.w - .2, c.y - .1, c.z + c.d - .2, c.x + c.w - .2, c.y + 3, c.z + c.d - .2, .05, WHITE, 7); g.ball(.09, 0xffc91f, c.x + c.w - .2, c.y + 3.05, c.z + c.d - .2); };
+    pallet(start.x, Z1, 1.7, 1.7, .8, 0xd8322a); pallet(c1.x, Z1, 1.7, 1.7, 2.6, 0x4cc46a); table(c2.x, Z1, 1.8, 1.8, 2.0, 0xc98850, 0x4cc46a); table(lp.x, Z2, 1.7, 1.7, 1.6, 0x7fb0c4); pallet(c3.x, Z2, 1.6, 1.6, 2.0, 0x4cc46a); pallet(last.x, Z2, 2, 2, 2.5, 0); [c1, c2, c3].forEach(flagpole);
+    // line posts and the line
+    for (const u of [2.4, 20.2]) { for (const e of [-2.1, 2.1]) g.bar(X(u), Y, Z1 + e, X(u), Y + 5, Z1 + e, .09, 0x8b979f, 8); g.bar(X(u), Y + 4.85, Z1 - 2.1, X(u), Y + 4.85, Z1 + 2.1, .06, 0x8b979f); } for (const z of [-.9, 0, .9]) g.bar(X(2.4), Y + 4.86, Z1 + z, X(20.2), Y + 4.86, Z1 + z, .02, WHITE, 3); [[7, .9, 0xff7fb8, 1.1], [11.1, -.9, 0x37a7ff, .8], [15.4, .9, 0xf7f5ee, 1.3], [18.8, -.9, 0xffc91f, .9], [3.6, -.9, 0x4cc46a, .8]].forEach(([u, z, c, h]) => { g.box(1.0, h, .04, c, X(u), Y + 4.84 - h / 2, Z1 + z); g.box(1.02, .07, .05, WHITE, X(u), Y + 4.84 - h * .8, Z1 + z); });
+    // drum rails
+    for (const z of [-.55, .55]) { g.box(15.4, .2, .16, 0x8d5a2f, X(27.7), Y + .21, Z1 + z); for (const u of [20.6, 25.2, 30.2, 34.8]) g.box(.5, .2, .5, 0x9a9690, X(u), Y + .1, Z1 + z); } for (const u of [20.1, 35.3]) g.box(.16, .5, 1.5, 0xffc91f, X(u), Y + .4, Z1);
+    // see-saw stand
+    g.prism(.9, 1.42, 1.1, 0x37a7ff, X(seeU), Y, Z1); g.cyl(.12, .12, 1.4, STEEL, X(seeU), Y + 1.44, Z1, PI / 2, 0, 0, 10);
+    // freezers
+    frzU.forEach((u, i) => { const x = X(u), c = [0xf4f6f8, 0xe9eef1, 0xf4f6f8][i]; g.box(3.9, 1.7, 2.1, c, x, Y + .95, Z1); g.box(3.94, .22, 2.14, 0xd3dce1, x, Y + 1.89, Z1); g.box(3.6, .1, 1.8, 0x6b757c, x, Y + .06, Z1); for (const e of [-1, 1]) g.box(1.5, .06, .05, STEEL, x + e * .9, Y + 1.72, Z1 - 1.08); g.box(.9, .4, .03, [0x37a7ff, 0xd8322a, 0x4cc46a][i], x - 1, Y + 1.2, Z1 - 1.06); g.box(.5, .3, .03, 0xffc91f, x + .5, Y + 1.0, Z1 - 1.06, 0, 0, .15); for (const e of [-1, 1]) { g.ball(.24, 0x2f3338, x + e * 1.5, Y + .04, Z1 - 1.3, 1, .3, 1, 7); } });
+    // hoist pole
+    g.cyl(.12, .14, 4.5, 0x8b979f, X(hoU), Y + 2.25, Z1, 0, 0, 0, 10); g.cyl(.5, .6, .3, 0x9a9690, X(hoU), Y + .15, Z1, 0, 0, 0, 12); g.bar(X(hoU), Y + 1.3, Z1, X(hoU) + .5, Y + 1.3, Z1, .04, INK); g.ball(.08, 0xd8322a, X(hoU) + .5, Y + 1.3, Z1);
+    // the run up is a surf ski rack and an old roof
+    for (let i = 0; i < 13; i++) g.cyl(.12, .12, 1.6, i % 2 ? 0xc65a3a : 0xb5483a, X(81.5) - i * .6, Y + 1.88, Z1, PI / 2, 0, 0, 8); g.box(8, .16, 1.6, 0xb5483a, X(85.1), Y + 1.9, Z1); for (const u of [81.7, 85.1, 88.5]) for (const z of [-.6, .6]) g.box(.18, 1.85, .18, 0x8d5a2f, X(u), Y + .92, Z1 + z); for (let i = 0; i < 3; i++) for (const e of [1, -1]) g.box(.9, .03, .16, WHITE, X(84.6 + i * 1.6), Y + 2.01, Z1 + e * .24, 0, e * .7);
+    // trolley track
+    for (const x of [-.45, .45]) { g.box(.12, .16, 9.4, 0x5d666d, X(97) + x, Y + .93, (Z1 + Z2) / 2); for (const [z, e] of [[Z2 + 1.35, 1], [Z1 - 1.45, -1]]) g.box(.12, .14, 1.6, 0x5d666d, X(97) + x, Y + .6, z - e * .35, e * -.46, 0, 0); } for (let i = 0; i < 6; i++) g.box(1.3, .88, .16, i % 2 ? 0xffc91f : INK, X(97), Y + .42, Z2 + 2.4 + i * 1.75);
+    // the fence with thin tops
+    fen.forEach(([u, w, z, top, d], j) => { if (d > .5) { pallet(X(u), z, w, d, top, 0); return; } const n = Math.round(w * 2 / .42); for (let i = 0; i < n; i++) g.box(.38, top - .1, .1, [0xb97a45, 0xc98850, 0x9c6335, 0x7fb0c4][(i * 7 + j) % 4], X(u) - w + (i + .5) * w * 2 / n, Y + (top - .1) / 2, z); g.box(w * 2, .12, .34, 0x8d5a2f, X(u), Y + top - .06, z); g.box(w * 2, .12, .16, 0x8d5a2f, X(u), Y + .5, z + .1); });
+    { const x = X(60.9), y = Y + 2.25, z = Z2 + 1.0; void x; g.ball(.2, 0xff8a1f, X(57.6), Y + .2, Z2 + 2.4, 1.5, .8, .8, 8); g.ball(.14, 0xff8a1f, X(57.6) + .3, Y + .38, Z2 + 2.4, 1, 1, 1, 8); void y; void z; }
+    // bins under the lids
+    binU.forEach((u, i) => { const x = X(u), c = [0x2f7d45, 0x3a4257, 0x2f7d45][i % 3]; g.box(.86, 1.2, .96, c, x, Y + .8, Z2); g.box(.94, .12, 1.04, c, x, Y + 1.38, Z2); g.box(.7, .05, .8, 0x1b1a17, x, Y + 1.45, Z2); for (const e of [-1, 1]) g.cyl(.2, .2, .12, INK, x + e * .36, Y + .2, Z2 - .42, 0, 0, PI / 2, 12); g.box(.3, .3, .03, WHITE, x, Y + .9, Z2 - .5); });
+    // plank on oil drums, and the gallows the tyres hang from
+    g.box(beW * 2, .18, 1.1, 0xc98850, X(beU), Y + 1.61, Z2); for (const e of [-.28, .28]) g.box(beW * 2 + .01, .19, .03, 0x9c6335, X(beU), Y + 1.61, Z2 + e); for (const u of [22.2, 27, 31.8]) { g.cyl(.5, .5, 1.5, [0xffc91f, 0x2f7fc4, 0xd8322a][Math.round(u) % 3], X(u), Y + .76, Z2, 0, 0, 0, 14); for (const y of [.3, .8, 1.3]) g.cyl(.53, .53, .07, INK, X(u), Y + y, Z2, 0, 0, 0, 14); }
+    for (const u of [21, 33]) for (const e of [-1, 1]) g.bar(X(u), Y, Z2 + e * 3.4, X(u), Y + 5.9, Z2 + e * .3, .1, WOOD, 7); g.bar(X(20.6), Y + 5.86, Z2, X(33.4), Y + 5.86, Z2, .11, 0x8d5a2f, 8);
+    for (const u of [17.7, 13.2]) g.box(2.1, .12, 2.1, 0x5d666d, X(u), Y + .06, Z2);
+    // the end: a couch, a bell and a bucket for your feet
+    const e = last, t = e.y; g.box(.9, .42, 2.6, 0x9a5fb0, e.x + 1.2, t + .22, Z2); g.box(.3, 1.0, 2.6, 0x8a4fa0, e.x + 1.72, t + .5, Z2); for (const z of [-1.35, 1.35]) g.box(.95, .62, .24, 0x8a4fa0, e.x + 1.25, t + .31, Z2 + z); g.box(.4, .12, .5, 0xffc91f, e.x + 1.1, t + .48, Z2 + .6, 0, .3); g.cyl(.3, .24, .36, 0x37a7ff, e.x - .2, t + .18, Z2 - 1.4, 0, 0, 0, 12); g.cyl(.27, .27, .02, 0xbfe6fa, e.x - .2, t + .34, Z2 - 1.4, 0, 0, 0, 12);
+    for (const z of [-1.85, 1.85]) g.bar(e.x - 1.6, t - .1, Z2 + z, e.x - 1.6, t + 3.4, Z2 + z, .09, WOOD, 7); g.box(.14, .9, 4, 0x4cc46a, e.x - 1.6, t + 3.2, Z2); for (let i = 0; i < 9; i++) g.box(.16, .16, .44, i % 2 ? INK : WHITE, e.x - 1.6, t + 2.68, Z2 - 1.78 + i * .445);
+    // board posts
+    for (const z of [-1.3, 1.3]) post(g, start.x + 2.84, 15.4 + z, 3.2); g.box(.08, 2.1, 3.2, WOOD, start.x + 2.94, Y + 2.15, 15.4);
+  });
+  box(last.x + 1.3, Z2, .5, 1.3, 2.9, .4); box(last.x + 1.75, Z2, .15, 1.3, 3.5, 1);
+  plain(3.8, .8, '#4cc46a', 'THAT WILL DO', '', last.x - 1.68, 5.72, Z2, FACE.my); 
+  W.add(board(3, 1.9, start.x + 3.0, 2.15, 15.4, FACE.py, (g, w, h, s) => { paper(g, w, h, 'The long way round', '#2f8d54'); list(g, w, (s?.rec.long || []).slice(0, 3), v => v.toFixed(1) + ' s', 'Nobody has bothered yet'); put(g, 'Start on the pallets. Keep off the grass', .16, 1.76, .19, '#7a7466', 'left', 600, 2.7); }));
+  // ---- the beach ball
+  { const A = PAD_AT.ball; stat('padcourt', g => { g.cyl(A.r, A.r, .06, 0xf0dd9a, A.x, Y + .04, A.z, 0, 0, 0, 34); g.cyl(A.r - 1.2, A.r - 1.2, .065, 0xf7e8b4, A.x, Y + .042, A.z, 0, 0, 0, 34); g.cyl(1.2, 1.2, .07, 0xf0dd9a, A.x, Y + .045, A.z, 0, 0, 0, 20); for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283; g.ball(.3, i % 2 ? WHITE : 0xff8a1f, A.x + (A.r + .15) * cs(a), Y + .1, A.z + (A.r + .15) * sn(a), 1, .7, 1, 7); }
+      const ux = A.x + 5.2, uz = A.z - 8.2; g.bar(ux, Y, uz, ux + .3, Y + 3.2, uz, .06, WHITE); for (let i = 0; i < 8; i++) g.add(new THREE.SphereGeometry(1.9, 2, 5, i * PI / 4, PI / 4, 0, 1.1), i % 2 ? 0xd8322a : WHITE, ux + .3, Y + 1.7, uz, 0, 0, -.1, 1, .9, 1); g.box(2, .1, .8, 0x37a7ff, ux - .4, Y + .45, uz + .2, 0, .2); g.box(.9, .1, .8, 0x37a7ff, ux + .85, Y + .8, uz - .06, 0, .2, .9); for (const x of [-1.1, .3]) for (const z of [-.3, .3]) g.bar(ux + x, Y, uz + .2 + z, ux + x, Y + .45, uz + .2 + z, .04, WHITE); g.box(.7, .5, .5, 0xd8322a, ux - 1.9, Y + .27, uz + .2); g.box(.74, .14, .54, WHITE, ux - 1.9, Y + .56, uz + .2);
+      for (const x of [-1.3, 1.3]) post(g, A.x + 1 + x, A.z - 9.1, 3.2); g.box(3.2, 2.1, .08, WOOD, A.x + 1, Y + 2.15, A.z - 9.0); });
+    W.add(board(3, 1.9, A.x + 1, 2.15, A.z - 8.94, 0, (g, w, h, s) => { paper(g, w, h, 'Keep it up', '#2f8fe0'); list(g, w, (s?.rec.ball || []).slice(0, 3), v => v, 'It has been on the ground for years'); put(g, 'Walk into the ball. Do not let it land', .16, 1.76, .19, '#7a7466', 'left', 600, 2.7); }));
+    PAD.ballM = mesh('padball', g => { const c = [0xd8322a, WHITE, 0xffc91f, WHITE, 0x37a7ff, WHITE]; for (let i = 0; i < 6; i++) g.add(new THREE.SphereGeometry(.55, 4, 12, i * PI / 3, PI / 3), c[i], 0, 0, 0, 0, 0, 0, 1, 1, 1, true); g.cyl(.12, .12, .03, 0xd8322a, 0, .545, 0); g.cyl(.12, .12, .03, 0xd8322a, 0, -.545, 0); }); W.add(PAD.ballM); PAD.ringM = mesh('padring2', g => g.tor(.8, .07, 0xd8322a, 0, 0, 0, PI / 2), false); W.add(PAD.ringM); PAD.ringM.visible = false; }
+  // ---- bin night: a hill, all the way back from the far end
+  BIN.build(); const P = BIN.P, edge = (p, u, dy = 0) => [p.x - sn(p.a) * u, p.y + dy, p.z + cs(p.a) * u], off = (p, u) => [p.x - sn(p.a) * u, Y - .1, p.z + cs(p.a) * u];
+  for (let q = 0; q < 4; q++) stat('binhill' + q, g => {
+    const n = P.length - 1, i0 = Math.floor(n * q / 4), i1 = Math.floor(n * (q + 1) / 4), w = BIN.W, r = seeded(q + 5); for (let i = i0; i < i1; i++) { const a = P[i], b = P[i + 1], up = p => p.y - Y; quad(g, i % 2 ? 0x6b6e78 : 0x71747f, edge(a, -w), edge(b, -w), edge(b, w), edge(a, w)); if (i % 4 < 2 && i > 5) quad(g, WHITE, edge(a, -.1, .02), edge(b, -.1, .02), edge(b, .1, .02), edge(a, .1, .02));
+      for (const s of [1, -1]) { const A = edge(a, s * w, .42), B = edge(b, s * w, .42), A2 = edge(a, s * (w + .5), .42), B2 = edge(b, s * (w + .5), .42), c = i % 4 < 2 ? 0xd8322a : WHITE, f = (a, b, c1, d) => s > 0 ? quad(g, c, a, b, c1, d) : quad(g, c, d, c1, b, a); f(edge(a, s * w), edge(b, s * w), B, A); f(A, B, B2, A2); const ga = off(a, s * (w + .7 + up(a) * .75)), gb = off(b, s * (w + .7 + up(b) * .75)); if (s > 0) quad(g, i % 3 ? 0x86b34a : 0x7da945, A2, B2, gb, ga); else quad(g, i % 3 ? 0x86b34a : 0x7da945, ga, gb, B2, A2); } }
+    if (!q) { const a = P[0], k = w + .7 + (a.y - Y) * .75; quad(g, 0x7da945, off(a, k), off(a, -k), edge(a, -w - .5, .42), edge(a, w + .5, .42)); for (const s of [1, -1]) g.box(.3, .5, 5, s > 0 ? WHITE : 0xd8322a, ...edge(P[0], s * 2.6, .25), 0, -a.a); }
+    for (const o of BIN.junk) { if (o.s / 2 < i0 || o.s / 2 >= i1) continue; const p = BIN.at(o.s), [x, y, z] = edge(p, o.u); if (o.k === 0) { g.cyl(.05, .3, .75, 0xff8a1f, x, y + .42, z, 0, 0, 0, 10); g.cyl(.17, .21, .16, WHITE, x, y + .42, z, 0, 0, 0, 10); g.box(.7, .07, .7, 0xff8a1f, x, y + .04, z); } else if (o.k === 1) { g.box(.95, .5, .6, [0x37a7ff, 0xd8322a, 0xffc91f][Math.round(o.u + 9) % 3], x, y + .26, z, 0, -p.a + PI / 2 + r(-.2, .2)); for (let j = 0; j < 4; j++) g.box(.2, .24, .16, [WHITE, 0x4cc46a, 0xd43d6b][j % 3], x + r(-.25, .25), y + .56, z + r(-.2, .2), r(.5), r(3), r(.5)); } else { g.cyl(.18, .34, .7, 0x37a7ff, x, y + .36, z, 0, 0, 0, 10); g.ball(.23, 0xf5cda0, x, y + .8, z, 1, 1, 1, 8); g.cyl(.24, .04, .4, WHITE, x, y + .6, z - .12, .2, 0, 0, 9); g.cyl(.005, .27, .55, 0xd8322a, x, y + 1.15, z, 0, 0, .1, 10); } }
+    for (const o of BIN.oil) { if (o.s / 2 < i0 || o.s / 2 >= i1) continue; const p = BIN.at(o.s), th = Math.atan(p.sl), [x, y, z] = edge(p, o.u); const base = new THREE.Matrix4().makeRotationY(-p.a).multiply(new THREE.Matrix4().makeRotationZ(th)).setPosition(x, y + .05, z); g.base = base; g.cyl(1.35, 1.35, .05, 0x2a2438, 0, 0, 0, 0, 0, 0, 14); g.cyl(.9, .9, .06, 0x5a3f8c, .1, 0, .1, 0, 0, 0, 12); g.cyl(.5, .5, .07, 0x37a7ff, .15, 0, .1, 0, 0, 0, 10); g.base = null; }
+  });
+  { const E = BIN.at(BIN.line), T = BIN.at(10), B = PAD_AT.bins, arch = (g, p, c) => { for (const s of [1, -1]) { const [x, y, z] = edge(p, s * (BIN.W + .7)); g.box(.36, 5.2, .36, c, x, y + 2.3, z, 0, -p.a); g.ball(.32, 0xffc91f, x, y + 5.1, z); } const [x, y, z] = edge(p, 0); g.box(.24, 1.3, 11.6, WOOD, x, y + 4.4, z, 0, -p.a); };
+    stat('binends', g => { arch(g, E, 0x2f7d45); arch(g, T, 0xd8322a); for (let i = 0; i < 12; i++) for (let k = 0; k < 2; k++) { const [x, y, z] = edge(BIN.at(BIN.line + k * .8), -4.6 + i * .83); g.box(.8, .03, .83, (i + k) % 2 ? INK : WHITE, x, y + .02, z, 0, -E.a); } g.box(12, .1, 12, 0x6b6e78, P[P.length - 1].x, Y + .06, P[P.length - 1].z + 4.4); for (let i = 0; i < 9; i++) { const x = P[P.length - 1].x - 5 + i * 1.25, z = P[P.length - 1].z + 10.4; g.tor(.5, .22, i % 2 ? INK : 0xd8322a, x, Y + .24, z, PI / 2); g.tor(.5, .22, i % 2 ? 0xf4f1e0 : INK, x, Y + .66, z, PI / 2); }
+      g.base = new THREE.Matrix4().makeRotationY(PI / 2).setPosition(B.x, Y + .05, B.z); BIN.shape(g); g.box(.86, .08, .8, 0xffc91f, -.42, 1.3, 0, 0, 0, 1.9); g.base = null; for (const x of [-1.3, 1.3]) post(g, B.x + 3 + x, B.z - 1.1, 3.2); g.box(3.2, 2.1, .08, WOOD, B.x + 3, Y + 2.15, B.z - 1.0); });
+    for (const [p, a, b] of [[E, 'KERB', ''], [T, 'BIN NIGHT', '']]) { for (const e of [1, -1]) { const x = p.x + e * .14 * cs(p.a), z = p.z + e * .14 * sn(p.a); plain(7, 1.15, '#ffc91f', a, b, x, p.y - Y + 4.4, z, PI / 2 - p.a + (e < 0 ? PI : 0)); } }
+    W.add(board(3, 1.9, B.x + 3, 2.15, B.z - .94, 0, (g, w, h, s) => { paper(g, w, h, 'Bin night', '#2f7d45'); list(g, w, (s?.rec.bin || []).slice(0, 3), v => v.toFixed(1) + ' s', 'Nobody has put them out'); put(g, 'The truck comes at six. Go', .16, 1.76, .19, '#7a7466', 'left', 600, 2.7); })); box(B.x, B.z, .42, .42, 1.1, 1.1); }
+  // ---- THE BIG WASH: a second set of surf stages, made of sheets on a line
+  SURF.build([
+    { at: [-100, 640], cont: false, name: 'Wash', foot: 10, do: [['gap', 4.4, 4.6], ['ramp', 1, 170, 36, -.5], ['gap', 17, 8], ['ramp', -1, 200, 22, .8], ['gap', 22, 11], ['ramp', 1, 170, 62, -.25], ['gap', 26, 13], ['ramp', -1, 130, 22, .3], ['ramp', -1, 200, -26, .8], ['gap', 38, 4]] },
+    { at: [-100, 1000], name: 'Rinse', max: 48, foot: 9, do: [['gap', 4.4, 4.6], ['ramp', 1, 120, 34, -.25], ['gap', 18, 8], ['pair', 250, 30, 1.25], ['pair', 250, 24, -1.5], ['gap', 60, 17], ['ramp', -1, 210, 36, .7], ['gap', 36, 15]] },
+    { at: [-100, 1500], name: 'Spin', max: 42, foot: 9, do: [['gap', 4.4, 4.6], ['ramp', -1, 120, 28, .2], ['gap', 18, 9], ['spiral', 1, 78, 112, 1.2, 38], ['gap', 26, 11], ['ramp', -1, 150, 16, .3], ['gap', 34, 15]] }]);
+  { const D = PAD_AT.door; const m = mesh('washdoor', g => { g.box(.5, .3, 3.4, 0xf6f1e1, D.x, Y + .1, D.z); g.box(.5, .5, 3.7, 0xeef1f3, D.x, Y + .45, D.z); for (const z of [1.62, -1.62]) g.box(.5, 3.9, .5, 0xeef1f3, D.x, Y + 2.1, D.z + z); g.box(.5, .8, 3.7, 0xdfe5e8, D.x, Y + 3.95, D.z); g.tor(1.42, .16, STEEL, D.x + .1, Y + 2.05, D.z, 0, PI / 2, 0); for (const z of [1.1, .7]) g.cyl(.14, .14, .12, 0x37a7ff, D.x + .28, Y + 3.95, D.z + z, 0, 0, PI / 2, 12); g.box(.04, .3, 1.1, 0x9fe0ff, D.x + .27, Y + 3.95, D.z - .6); g.box(.3, .5, .8, 0xffc91f, D.x, Y + 4.6, D.z + .9); g.ball(.18, WHITE, D.x, Y + 4.9, D.z - .7); g.ball(.13, WHITE, D.x, Y + 5.05, D.z - .45); }, true, true); MINI.world.add(m);
+    const w = new THREE.Mesh(new THREE.CircleGeometry(1.42, 26), new THREE.MeshBasicMaterial({ color: 0xbfe0ff, transparent: true, opacity: .8, side: THREE.DoubleSide })); at(w, D.x, Y + 2.05, D.z, PI / 2); MINI.world.add(w);
+    board(3, 1.9, -89.4, 2.0, 36.3, PI / 2, (g, w, h, s) => { paper(g, w, h, 'The big wash', '#d43d6b'); list(g, w, (s?.rec.wash || []).slice(0, 3), v => v.toFixed(1) + ' s', 'Nobody is clean yet'); put(g, 'Longer. Faster. Smells of lavender', .16, 1.76, .19, '#7a7466', 'left', 600, 2.7); }); }
+  const look = [[0xf7f9fc, 0x9cc7ee, 0x2b5fa8, 0xd8322a], [0xfff0f4, 0xf7a8c4, 0xd43d6b, 0x3fae9a], [0xffe2b0, 0xe8893a, 0x8a4a22, 0x9db03a]], first = SURF.plan.length;
+  SURF.stages.slice(first).forEach((S0, k) => {
+    const [c0, c1, c2, c3] = look[k], F = S0.foot, r = seeded(k + 60), add = (o) => { o.visible = false; scene.add(o); PAD.wash.push(o); return o; };
+    const cloth = (n, i, b) => n % 4 === 0 ? (b % 2 ? c1 : c0) : n % 4 === 1 ? ((i + b) % 2 ? c1 : c0) : n % 4 === 2 ? (b === 1 ? c2 : i % 2 ? c0 : c1) : (i % 2 ? c1 : c2);
+    let i0 = 0; S0.ramps.forEach((L, j) => { const segs = S0.segs.slice(i0, i0 + L.length - 1), cut = 40; i0 += L.length - 1; for (let part = 0; part < segs.length; part += cut) add(mesh(`wash${k}/${j}/${part}`, g => {
+      for (let i = part; i < Math.min(segs.length, part + cut); i++) { const q = segs[i], n = segs[i + 1] || q, A = L[i], B = L[i + 1], pt = (Q, o, sd, f) => [Q[0] + o.rt.x * sd * .6 * f - o.up.x * .8 * f, Q[1] - o.up.y * .8 * f, Q[2] + o.rt.z * sd * .6 * f - o.up.z * .8 * f];
+        for (const sd of [1, -1]) for (let b = 0; b < 4; b++) { const f0 = F * b / 4, f1 = F * (b + 1) / 4, hem = b === 3 ? [.35 * sn(i * 1.9), .35 * sn((i + 1) * 1.9)] : [0, 0]; quad(g, cloth(Math.floor(i / 4) + j, i, b), pt(A, q, sd, f0), pt(B, n, sd, f0), pt(B, n, sd, f1 + hem[1]), pt(A, q, sd, f1 + hem[0])); }
+        g.bar(...A, ...B, .13, WHITE, 5); for (const e of [.25, .75]) { const x = A[0] + (B[0] - A[0]) * e, y = A[1] + (B[1] - A[1]) * e, z = A[2] + (B[2] - A[2]) * e, a = -Math.atan2(q.d.z, q.d.x); g.box(.34, .95, .5, (i + (e > .5)) % 3 ? c3 : 0xffc91f, x, y + .1, z, 0, a); g.box(.36, .12, .52, STEEL, x, y + .15, z, 0, a); }
+        if (i % 12 === 3) { g.bar(A[0], A[1] + .4, A[2], A[0], A[1] - 46, A[2], .45, 0x8b979f, 7); const sx = q.rt.x * 3.2, sz = q.rt.z * 3.2; g.bar(A[0] - sx, A[1] - 9.6, A[2] - sz, A[0] + sx, A[1] - 9.6, A[2] + sz, .25, 0x8b979f, 5); } }
+    }, false)); });
+    // the ironing board you start on, the machine you end up in, and a floor of suds
+    const D = S0.pads[0]; add(at(mesh('washpad' + k, g => { const l = D.l, w = D.w; g.box(l * 2, .5, w * 2, c1, 0, -.25, 0); g.box(l * 2 - .7, .06, w * 2 - .7, c0, 0, 0, 0); for (let i = 0; i < Math.round(l); i++) g.box(.3, .065, w * 2 - .7, c2, -l + 1 + i * 2, 0, 0); g.box(.7, .52, w * 2 + .1, c3, l - .35, -.25, 0); for (const s of [1, -1]) { g.bar(-l * .7, -.4, s * w * .6, l * .6, -13, s * w * .6, .3, STEEL, 7); g.bar(l * .7, -.4, s * w * .6, -l * .6, -13, s * w * .6, .3, STEEL, 7); } g.box(1.6, .5, 1.1, 0x37a7ff, -l + 2, .3, -w + 1.4, 0, .4); g.box(1.2, .5, .3, INK, -l + 2, .8, -w + 1.4, 0, .4); }, false), D.x, D.y, D.z, -D.a));
+    const E = S0.end; add(at(mesh('washend' + k, g => { const c = 0xeef1f3; g.box(6, 7, 40, c, 1, 17, 0); g.box(6, 7, 40, c, 1, -17, 0); for (const s of [1, -1]) { g.box(6, 28, 7, c, 1, 0, s * 16.6); for (const t of [1, -1]) g.box(5.6, 9, 9, c, 1, t * 10.9, s * 10.9, s * t * PI / 4); } g.tor(13, .9, STEEL, -2.3, 0, 0, 0, PI / 2, 0); g.tor(12, .4, c3, -2.4, 0, 0, 0, PI / 2, 0); for (const z of [-15, -11.4, -7.8]) g.cyl(1.2, 1.2, .8, c2, -2.3, 17, z, 0, 0, PI / 2, 14); g.box(.4, 3, 9, 0x9fe0ff, -2.2, 17, 9); for (let i = 0; i < 14; i++) g.ball(r(1, 2.4), i % 3 ? WHITE : 0xdff0fb, -2 + r(-1, 1), -12 + r(-2, 2), r(-13, 13), 1, .8, 1, 8); }, false), E.x, E.y, E.z, -E.a));
+    const disc = add(new THREE.Mesh(new THREE.CircleGeometry(12.6, 32), new THREE.MeshBasicMaterial({ color: 0xbfe0ff, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false }))); disc.position.set(E.x, E.y, E.z); disc.rotation.y = PI / 2 - E.a;
+    const L = S0.line; for (let c = 0; c < L.length; c += 60) add(mesh(`washsuds${k}/${c}`, g => {
+      for (let i = c; i < Math.min(L.length, c + 60); i += 3) { const p = L[i]; for (let j = 0; j < 3; j++) g.add(new THREE.IcosahedronGeometry(r(5, 13), 1), j % 3 ? 0xf4f9ff : [0xcfe6fa, 0xfbd7e4, 0xffe9c4][k], p[0] + r(-34, 34), p[1] - r(36, 52), p[2] + r(-34, 34), r(6), r(6), 0, 1.2, .7, 1.2); }
+      for (let i = c + 8; i < Math.min(L.length, c + 60); i += 17) { const p = L[i], s = p[4] || 1, d = r(17, 25), x = p[0] + sn(p[3]) * s * d, z = p[2] - cs(p[3]) * s * d, y = p[1] + r(1, 9), a = -p[3], q = i % 5; g.base = new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z); g.bar(-9, 6, 0, 9, 6, 0, .1, WHITE, 4); for (const e of [-9, 9]) g.bar(e, 6.4, 0, e, -44, 0, .35, 0x8b979f, 6);
+        if (q === 0) { g.box(6, 1.1, .5, c3, 0, 5.3, 0); g.box(5.6, 1.9, .45, WHITE, 0, 3.9, 0); g.box(2, 1.6, .45, WHITE, 0, 2.4, 0); } else if (q === 1) { g.box(4.4, 6, .4, c1, 0, 2.2, 0); for (const e of [-1.5, 1.5]) g.box(.9, 1.8, .4, c1, e, 5.6, 0); for (let n = 0; n < 3; n++) g.box(4.45, .5, .45, c2, 0, .4 + n * 1.6, 0); } else if (q === 2) { for (const e of [-3, 2]) { g.box(1.7, 5, .6, WHITE, e, 3.4, 0); g.box(3, 1.6, .6, WHITE, e + .7, 1, 0); g.box(1.75, .6, .65, c3, e, 5, 0); g.box(1.75, .3, .65, c2, e, 4.1, 0); } } else if (q === 3) { g.box(5.4, 1, .5, c2, 0, 5.4, 0); for (const e of [-1.5, 1.5]) g.box(2.3, 6.4, .5, c2, e, 2, 0); } else { g.box(4.6, 5, .4, 0xffc91f, 0, 3, 0); for (const e of [-3.2, 3.2]) g.box(2.4, 1.7, .4, 0xffc91f, e, 4.5, 0, 0, 0, e > 0 ? -.4 : .4); g.box(2, 2, .45, c3, 0, 3.2, 0); } g.base = null; }
+    }, false));
+    if (S0.hub) { const H = S0.hub; add(at(mesh('washhub' + k, g => { g.cyl(2.2, 2.8, H.drop + 120, 0x8b979f, 0, -H.drop / 2 - 20, 0, 0, 0, 0, 14); const y = 34; for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .4, b = a + PI / 2, R = 52; g.bar(0, y - 8, 0, R * cs(a), y, R * sn(a), .9, STEEL, 7); g.bar(0, y - 24, 0, R * .55 * cs(a), y - 3.5, R * .55 * sn(a), .5, STEEL, 6); for (const q of [.4, .6, .8, 1]) g.bar(R * q * cs(a), y - 8 + 8 * q, R * q * sn(a), R * q * cs(b), y - 8 + 8 * q, R * q * sn(b), .16, WHITE, 4); for (let j = 0; j < 3; j++) { const e = .25 + j * .25, q = .8, x = R * q * (cs(a) * (1 - e) + cs(b) * e), z = R * q * (sn(a) * (1 - e) + sn(b) * e); g.box(9, 11, .5, [c0, c1, c3, c2, 0xffc91f][(i * 3 + j) % 5], x, y - 7.4, z, 0, -Math.atan2(sn(b) - sn(a), cs(b) - cs(a))); } } g.cyl(3.2, 3.2, 3, c3, 0, y - 24, 0, 0, 0, 0, 14); }, false), H.x, H.y, H.z)); }
+  });
+}
+if (DEBUG) Object.assign(window, { PAD, BIN });
+
 
 // ============================================================ THE MOON (chapter two)
 // @@MOON@@
@@ -5252,7 +5552,7 @@ function frame(dt) {
   beam.visible = hp?.h === 'abduction'; if (beam.visible) { beam.position.set(R.position.x, R.position.y + 11 + 40 * (1 - hk), R.position.z); beam.children[0].rotation.y = now / 200; beam.children[1].material.opacity = .16 + .1 * Math.sin(now / 60); }
   if (flying) weather(dt, v, hd);
   sky.position.copy(camera.position); stars.position.copy(camera.position); for (const c of clouds) { const u = c.userData; c.visible = sp < .5; c.position.set(cx - 150 + (((u.x * 1.1 - cx) % 900) + 900) % 900, u.y, u.z); }
-  const f = inYard || ph === 'title' ? (_p.set(clamp(camera.position.x, -80, -8), YARD, 17)) : _p.copy(R.position); sun.target.position.copy(f); sun.position.set(f.x - 38, f.y + 78, f.z + 34); renderer.shadowMap.needsUpdate = true;
+  const f = inYard || ph === 'title' ? PAD.lit(_p) : _p.copy(R.position); sun.target.position.copy(f); sun.position.set(f.x - 38, f.y + 78, f.z + 34); renderer.shadowMap.needsUpdate = true;
   if (flying && stallOf(v) > .84) { C.shake = Math.max(C.shake, stallOf(v) > 1 ? .42 : .26); if ((C.kazoo = (C.kazoo || 0) - dt) < 0) { C.kazoo = .2; SND.kazoo(stallOf(v) > 1); } }
   windSound(v, flying); if (flying && (C.creak = (C.creak ?? 2) - dt) < 0) { C.creak = rnd(.5, 1.2) * Math.max(.5, v.hp * .8); SND.creak(); }
   if (ph !== 'flight' && warm.length) { const [z, n] = warm.shift(); landGeo(z, n); if (C.host) topsOf(z, n); }
@@ -5351,7 +5651,8 @@ function gauges(v, flying) {
   for (; n < GAUGES.length; n++) GAUGES[n].visible = false;
 }
 function surfHud() {
-  const on = MINI.mode === 'surf'; const hop = !on && HOP.n > 1 && ['garage', 'build'].includes(C.phase); text('surfs', on ? `${Math.round(Math.hypot(SURF.v[0], SURF.v[2]) * 39.37)}` : hop ? `${Math.round(Math.hypot(...HOP.v) * 39.37)}` : ''); text('surft', on ? `Stage ${SURF.name[SURF.st].toLowerCase()}   ${SURF.t.toFixed(1)}${SURF.n > 1 ? `   ${SURF.n} hops` : ''}` : hop ? `${HOP.n} hops` : ''); if (SURF.glass) SURF.glass.material.color.setHSL(.53 + .06 * sn(performance.now() / 500), 1, .66);
+  const p = PAD.hud(); if (p) { text('surfs', p[0]); text('surft', p[1]); return; }
+  const on = MINI.mode === 'surf'; const hop = !on && HOP.n > 1 && ['garage', 'build'].includes(C.phase); text('surfs', on ? `${Math.round(Math.hypot(SURF.v[0], SURF.v[2]) * 39.37)}` : hop ? `${Math.round(Math.hypot(...HOP.v) * 39.37)}` : ''); text('surft', on ? `${SURF.label(SURF.st)}   ${SURF.t.toFixed(1)}${SURF.n > 1 ? `   ${SURF.n} hops` : ''}` : hop ? `${HOP.n} hops` : ''); if (SURF.glass) SURF.glass.material.color.setHSL(.53 + .06 * sn(performance.now() / 500), 1, .66);
 }
 function battery(v) {               // everything with a motor runs off the one battery
   const on = v ? [...new Set(C.scraps.filter(s => s.at === 'slot' && SCRAP[s.kind].push > 0).map(s => LORE[s.kind][0]))] : [], cv = $('batt'); cv.classList.toggle('hide', !on.length); if (!on.length) { shown.batt = ''; return; }
@@ -5464,7 +5765,7 @@ $('name').focus();
 if (DEBUG) {
   const d = document.createElement('div'); d.id = 'debug'; d.innerHTML = 'Money <input id="dm" type="number" value="500"> Start at <input id="dx" type="number" value="0"> m Jobs <input id="dj" placeholder="all"> <button type="button">Set</button>'; $('ui').append(d);
   d.querySelector('button').onclick = e => { H.bank = Math.max(0, +$('dm').value || 0); H.startX = +$('dx').value || 0; const j = $('dj').value.toUpperCase().replace(/[^PWTCK]/g, ''); H.force = j ? [...j] : null; H.manual = !!j; if (H.on) { dealJobs(); sendLobby(); } e.target.blur(); };
-  window.LAP = { M, MC, MV, mTick, mPump, MBEAT, MBASE: () => MBASE, mGo, mBuild, mLaunch, mBase, mForecast, mNew, mEnd, mHurt, mDrop, mSend, MPART, MZONE, GUEST, bestNose, RHYTHM, stallAt, trial, hitsOf, FOE_GEO, addFoe, fuse, castHook, SURF, HOP, hopPress, KNIFE, Knife, event, topAt, topsOf, SKY, landGeo, takeHit, EMO, EMOTES, myEmote, featPop, POINTS, MINI, MINI_AT, sendPlane, sendLobby, CLOSET, WEAR, owns, closetOpen, cleanWear, halfWide, scenePlane: plane, SONG, solidAt, ghost, labelOf, posOf, roomFor, stuckOn, blockedBy, sayBalance, Geo, HULL_GEO, ENGINE_GEO, TAIL_GEO, FEATS, got, TUNE, AIR, FUSE, UPGRADES, ZONES, HAPPEN, SPAWN, happen, slotOpen, SHOP, Plane, forecast, touchdown, rollPile, unlocked, LORE, foeMesh, scrapMesh, trampMesh, cashMesh, THREE, Bean, H, C, me, look, plane, V, scene, camera, renderer, handleInput, send, view, hostTick, enter, newRun, step, hit, SCRAP, foePos, FOES, recv, frame, startBuild, yardMesh, S };
+  window.LAP = { PAD, PAD_AT, BIN, M, MC, MV, mTick, mPump, MBEAT, MBASE: () => MBASE, mGo, mBuild, mLaunch, mBase, mForecast, mNew, mEnd, mHurt, mDrop, mSend, MPART, MZONE, GUEST, bestNose, RHYTHM, stallAt, trial, hitsOf, FOE_GEO, addFoe, fuse, castHook, SURF, HOP, hopPress, KNIFE, Knife, event, topAt, topsOf, SKY, landGeo, takeHit, EMO, EMOTES, myEmote, featPop, POINTS, MINI, MINI_AT, sendPlane, sendLobby, CLOSET, WEAR, owns, closetOpen, cleanWear, halfWide, scenePlane: plane, SONG, solidAt, ghost, labelOf, posOf, roomFor, stuckOn, blockedBy, sayBalance, Geo, HULL_GEO, ENGINE_GEO, TAIL_GEO, FEATS, got, TUNE, AIR, FUSE, UPGRADES, ZONES, HAPPEN, SPAWN, happen, slotOpen, SHOP, Plane, forecast, touchdown, rollPile, unlocked, LORE, foeMesh, scrapMesh, trampMesh, cashMesh, THREE, Bean, H, C, me, look, plane, V, scene, camera, renderer, handleInput, send, view, hostTick, enter, newRun, step, hit, SCRAP, foePos, FOES, recv, frame, startBuild, yardMesh, S };
 }
 
 // ============================================================ MAIN LOOP
